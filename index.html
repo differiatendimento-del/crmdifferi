@@ -6457,19 +6457,16 @@ showPanel = function(id, el) {
 
 
 // ═══ TEXTOS DE IMÓVEIS ═══
+// Aba zerada em 02/12/2026: apaga uma vez os textos salvos em cada navegador (sem exemplos fixos)
+try {
+  if (!localStorage.getItem('crm_textos_zerado_v1')) {
+    localStorage.removeItem('crm_textos');
+    localStorage.setItem('crm_textos_zerado_v1', '1');
+  }
+} catch(e) {}
 var textosImoveis = JSON.parse(localStorage.getItem('crm_textos') || '[]');
 var textosFilter = 'todos';
 var editTextoId = null;
-
-// Textos de exemplo pré-carregados
-if (!textosImoveis.length) {
-  textosImoveis = [
-    {empr:'HOGAR 120', tipo:'Flat', titulo:'Apresentação — Hogar 120', texto:'🏨 HOGAR 120 — Jardim Oceania\n\nFlat/Studio de alto padrão a partir de R$ 279.000\n📍 Localização privilegiada em João Pessoa\n🏗️ Previsão de entrega: Fev/2029\n\n✅ Conceito hoteleiro\n✅ Rentabilidade para temporada\n✅ Fluxo facilitado na planta\n\nQuer saber mais detalhes? Posso enviar a tabela completa!', tags:'hogar, flat, disparo, apresentação'},
-    {empr:'MAVIE', tipo:'Flat', titulo:'Apresentação — Mavie', texto:'🌊 MAVIE — Cabo Branco\n\nFlat de luxo a partir de R$ 374.100\n📍 Cabo Branco, João Pessoa\n🏗️ Previsão: Dez/2027\n\n✅ Vista para o mar\n✅ Acabamento premium\n✅ Ideal para investimento e temporada\n\nMuito procurado por quem quer rentabilizar. Posso detalhar o fluxo?', tags:'mavie, flat, cabo branco, disparo'},
-    {empr:'GERAL', tipo:'Geral', titulo:'Texto de recontato — Flat Planta', texto:'Olá! Tudo bem? 😊\n\nPassando para verificar se você teve a oportunidade de analisar as opções que enviamos.\n\nTemos novidades no mercado de flats em João Pessoa com condições excelentes na planta. Posso enviar um resumo das melhores oportunidades?\n\nQualquer dúvida estou à disposição! 🏠', tags:'recontato, flat, disparo, follow-up'},
-  ];
-  localStorage.setItem('crm_textos', JSON.stringify(textosImoveis));
-}
 
 function setTextosFilter(f, el) {
   textosFilter = f;
