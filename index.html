@@ -748,6 +748,8 @@ textarea.fc{resize:vertical;min-height:60px}
           <div class="chip on" onclick="setVendasFilter('todos',this)">Todos</div>
           <div class="chip" onclick="setVendasFilter('mes',this)">Este mês</div>
           <div class="chip" onclick="setVendasFilter('semana',this)">Esta semana</div>
+          <div class="chip" id="vd-chip-periodo" onclick="setVendasFilter('periodo',this)">Período</div>
+          <span id="vd-per" style="display:none;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="date" class="filter-sel" id="vd-per-ini" title="De" onchange="vdPeriodoMudou()"> até <input type="date" class="filter-sel" id="vd-per-fim" title="Até" onchange="vdPeriodoMudou()"></span>
         </div>
         <button class="btn btn-primary btn-sm" onclick="novaVenda()"><i class="ti ti-plus"></i>Registrar venda</button>
       </div>
@@ -6283,7 +6285,8 @@ function renderGraficoVendasMes(){
     +meses.map(function(x){
       var h=x.n?Math.max(8,Math.round(x.n/max*130)):3, best=(x.n>0&&x.n===melhor.n&&x===melhor);
       var tip=MES[x.m]+'/'+String(x.y).slice(2)+': '+x.n+' venda'+(x.n===1?'':'s')+' · '+x.un+' un. · VGV quitado '+vgvCurto(x.vgv);
-      return '<div style="flex:1;min-width:38px;text-align:center" title="'+tip+'">'
+      var sel=vdMesSel&&vdMesSel.y===x.y&&vdMesSel.m===x.m;
+      return '<div style="flex:1;min-width:38px;text-align:center;cursor:pointer;border-radius:8px;padding-bottom:2px'+(sel?';background:rgba(26,107,74,.08);outline:2px solid var(--accent)':'')+'" title="'+tip+' · clique para ver as vendas" onclick="vdVerMes('+x.y+','+x.m+')">'
         +'<div style="font-size:12px;font-weight:600;height:16px;color:'+(x.n?'var(--text)':'var(--muted)')+'">'+(x.n||'')+'</div>'
         +'<div style="height:130px;display:flex;align-items:flex-end;justify-content:center"><div style="width:70%;height:'+h+'px;border-radius:6px 6px 2px 2px;background:'+(x.n?(best?'var(--accent)':'#7fb89f'):'var(--border)')+'"></div></div>'
         +'<div style="font-size:11px;margin-top:6px;font-weight:'+(best?'700':'500')+'">'+MES[x.m]+'/'+String(x.y).slice(2)+'</div>'
@@ -6293,7 +6296,7 @@ function renderGraficoVendasMes(){
   var sub=document.getElementById('vd-chart-sub');
   if(sub){
     var total=meses.reduce(function(a,b){return a+b.n;},0);
-    sub.textContent=total?('Últimos 12 meses · melhor mês: 🏆 '+MES[melhor.m]+'/'+String(melhor.y).slice(2)+' ('+melhor.n+')'+(semData?' · '+semData+' sem data':'')):'Nenhuma venda registrada nos últimos 12 meses';
+    sub.textContent=total?('Clique numa barra para ver as vendas do mês · Últimos 12 meses · melhor mês: 🏆 '+MES[melhor.m]+'/'+String(melhor.y).slice(2)+' ('+melhor.n+')'+(semData?' · '+semData+' sem data':'')):'Nenhuma venda registrada nos últimos 12 meses';
   }
 }
 function mostrarResumoAbertura(){
@@ -6342,11 +6345,29 @@ async function loadVendas() {
   renderVendas();
 }
 
+var vdMesSel = null; // mês escolhido clicando no gráfico {y,m}
 function setVendasFilter(f, el) {
   vendasFilter = f;
+  if (f !== 'periodo') vdMesSel = null;
   document.querySelectorAll('[onclick^="setVendasFilter"]').forEach(function(b){b.classList.remove('on');});
-  el.classList.add('on');
+  if (el) el.classList.add('on');
+  var per = document.getElementById('vd-per'); if (per) per.style.display = f === 'periodo' ? 'inline-flex' : 'none';
   renderVendas();
+}
+function vdPeriodoMudou() {
+  vdMesSel = null;
+  setVendasFilter('periodo', document.getElementById('vd-chip-periodo'));
+}
+// Clique numa barra do gráfico: filtra a lista pelo mês inteiro
+function vdVerMes(y, m) {
+  if (vdMesSel && vdMesSel.y === y && vdMesSel.m === m) { setVendasFilter('todos', document.querySelector('[onclick^="setVendasFilter(\'todos\'"]')); return; }
+  var pad = function(n){ return String(n).padStart(2,'0'); };
+  document.getElementById('vd-per-ini').value = y+'-'+pad(m+1)+'-01';
+  document.getElementById('vd-per-fim').value = y+'-'+pad(m+1)+'-'+pad(new Date(y,m+1,0).getDate());
+  setVendasFilter('periodo', document.getElementById('vd-chip-periodo'));
+  vdMesSel = {y:y, m:m};
+  renderGraficoVendasMes();
+  var t = document.getElementById('vendas-body'); if (t && t.scrollIntoView) t.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 function renderVendas() {
@@ -6359,6 +6380,12 @@ function renderVendas() {
     if (!d) return false;
     if (vendasFilter === 'mes') return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
     if (vendasFilter === 'semana') return (now-d) <= 7*86400000 && d <= now;
+    if (vendasFilter === 'periodo') {
+      var ini = vendaParseData(document.getElementById('vd-per-ini').value), fim = vendaParseData(document.getElementById('vd-per-fim').value);
+      if (ini && d < ini) return false;
+      if (fim && d > fim) return false;
+      return true;
+    }
     return true;
   };
   // Lista: vendas feitas no período + vendas cuja entrada foi quitada no período
