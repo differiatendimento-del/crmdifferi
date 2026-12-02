@@ -69,6 +69,8 @@ body{font-family:"DM Sans",sans-serif;font-size:14px;color:var(--text);backgroun
 .panel{display:none}.panel.active{display:block}
 .acomp-flag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#fff;background:#c0392b;border-radius:99px;padding:3px 8px;white-space:nowrap;animation:acompPulse 1.6s ease-in-out infinite}
 @keyframes acompPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.45)}50%{box-shadow:0 0 0 5px rgba(192,57,43,0)}}
+.suporte-flag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#7a4b00;background:#ffe08a;border:1px solid #f0b400;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.suporte-dash{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff6db;color:#7a4b00;border:1px solid #f5d77a;border-left:5px solid #f0a500;border-radius:var(--radius-lg);padding:12px 16px;margin-bottom:14px;cursor:pointer}
 .acomp-dash{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fdecea;color:#a93226;border:1px solid #f5b7b1;border-left:5px solid #c0392b;border-radius:var(--radius-lg);padding:12px 16px;margin-bottom:14px;cursor:pointer;transition:transform .12s,box-shadow .12s}
 .acomp-dash:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(192,57,43,.18)}
 .acomp-dash-num{font-size:22px;font-weight:800;background:#c0392b;color:#fff;border-radius:10px;min-width:40px;text-align:center;padding:2px 10px}
@@ -322,6 +324,10 @@ textarea.fc{resize:vertical;min-height:60px}
 
     <!-- DASHBOARD -->
     <div class="panel active" id="panel-dashboard">
+      <div class="suporte-dash" id="suporte-dash" onclick="irParaLeads({ac:'SUP'})" title="Ver os leads em que o corretor pediu ajuda">
+        <div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">🆘</span><div><div style="font-size:14px;font-weight:700">Pedidos de suporte</div><div style="font-size:12px;opacity:.85">Corretores pedindo ajuda com um lead</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="acomp-dash-num" style="background:#f0a500" id="m-suporte">0</span><span style="font-size:12px;font-weight:600">Ver leads <i class="ti ti-arrow-right"></i></span></div>
+      </div>
       <div class="acomp-dash" onclick="irParaLeads({ac:'SIM'})" title="Ver os clientes marcados para acompanhamento">
         <div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">🚩</span><div><div style="font-size:14px;font-weight:700">Acompanhamento</div><div style="font-size:12px;opacity:.85">Clientes marcados pelos gestores para mais atenção</div></div></div>
         <div style="display:flex;align-items:center;gap:10px"><span class="acomp-dash-num" id="m-acomp">—</span><span style="font-size:12px;font-weight:600">Ver clientes <i class="ti ti-arrow-right"></i></span></div>
@@ -354,7 +360,7 @@ textarea.fc{resize:vertical;min-height:60px}
         <select class="filter-sel" id="fil-cr" onchange="filterLeads()"><option value="">Todos os corretores</option><option>Sandryne</option><option>Diogo</option><option>Fernanda</option><option>Renata</option></select>
         <select class="filter-sel" id="fil-or" onchange="filterLeads()"><option value="">Todas as origens</option><option>ANUNCIO</option><option>DISPARO</option><option>INTERNET</option><option>pessoalmente</option><option>LOJA</option><option>INDICAÇÃO</option><option>WASELLER</option></select>
         <select class="filter-sel" id="fil-an" onchange="filterLeads()"><option value="">Todos os anúncios</option></select>
-        <select class="filter-sel" id="fil-ac" onchange="filterLeads()" title="Clientes marcados pelos gestores para mais atenção"><option value="">Acompanhamento: todos</option><option value="SIM">🚩 Em acompanhamento</option><option value="NAO">Sem acompanhamento</option></select>
+        <select class="filter-sel" id="fil-ac" onchange="filterLeads()" title="Clientes marcados pelos gestores para mais atenção"><option value="">Acompanhamento: todos</option><option value="SIM">🚩 Em acompanhamento</option><option value="NAO">Sem acompanhamento</option><option value="SUP">🆘 Pediram suporte</option></select>
         
         <span id="fil-dt-range" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="date" class="filter-sel" id="fil-dt-dia" title="Filtrar pela data de entrada" onchange="filterLeads()"> <a href="#" onclick="limparFiltroData();return false" style="color:var(--accent);text-decoration:none">limpar</a></span>
         <div class="chip" id="chip-sr" onclick="toggleSR(this)">⏰ +3 dias</div>
@@ -2656,7 +2662,7 @@ function doLogin(){
 }
 function doLogout(){if(!confirm('Sair?'))return;currentUser=null;selLoginUser=null;document.getElementById('app').style.display='none';document.getElementById('login-screen').style.display='flex';document.querySelectorAll('.user-opt').forEach(function(o){o.classList.remove('sel');});}
 
-async function initApp(){setLoading(true);await loadAll();setLoading(false);try{mostrarResumoAbertura();}catch(e){console.error(e);}}
+async function initApp(){setLoading(true);await loadAll();setLoading(false);_suporteVistos=null;checarSuporteNovos();try{mostrarResumoAbertura();}catch(e){console.error(e);}}
 async function loadAll(){
   var tasks = [loadLeads(),loadAgs(),loadImoveis(),loadTele(),loadCaptacoes()];
   if (typeof loadCorretoresLogin === 'function') tasks.push(loadCorretoresLogin());
@@ -2678,7 +2684,7 @@ async function loadLeads(){
     // usa ultimo_contato_tipo/data pra manter o "+3 dias sem contato" funcionando.
     // O histórico completo de cada lead é buscado à parte quando ele é aberto (garantirHistoricoCompleto).
     // Leads "adormecidos" (arquivado=true) também ficam de fora — veja panel-arquivados.
-    var COLUNAS_LEADS = 'id,nome,telefone,interesse,empreendimento,valor,status,status_geral,origem,canal,observacoes,data_contato,data_venda,corretor,criado_por,propostas,empreendimentos_enviados,created_at,ultimo_contato_tipo,ultimo_contato_data,ultimo_contato_cod,fechamento,etapa_desde,proximo_contato,arquivado,cadencia_inicio,cadencia_etapa,acompanhamento,acompanhamento_por,acompanhamento_em';
+    var COLUNAS_LEADS = 'id,nome,telefone,interesse,empreendimento,valor,status,status_geral,origem,canal,observacoes,data_contato,data_venda,corretor,criado_por,propostas,empreendimentos_enviados,created_at,ultimo_contato_tipo,ultimo_contato_data,ultimo_contato_cod,fechamento,etapa_desde,proximo_contato,arquivado,cadencia_inicio,cadencia_etapa,acompanhamento,acompanhamento_por,acompanhamento_em,suporte,suporte_por,suporte_em,suporte_msg';
     var todos = await fetchAllRows('leads', 'created_at', false, COLUNAS_LEADS, function(q){
       return q.or('arquivado.eq.false,arquivado.is.null');
     });
@@ -2896,6 +2902,7 @@ function filterLeads(){
     if(an&&(l.empreendimento||'')!==an)return false;
     if(ac==='SIM'&&!l.acompanhamento)return false;
     if(ac==='NAO'&&l.acompanhamento)return false;
+    if(ac==='SUP'&&!l.suporte)return false;
     if(fdt||fDia||fMes||fAno){
       var k=leadEntradaKey(l);if(!k)return false;
       if(fdt&&(k<fdt[0]||k>fdt[1]))return false;
@@ -3116,7 +3123,7 @@ function renderTab(l,tab){
         +' <span style="font-size:11px">'+cd.label+'</span></div>';
     }).join('');
 
-    cont.innerHTML=acompBoxHtml(l)
+    cont.innerHTML=acompBoxHtml(l)+suporteBoxHtml(l)
       +'<div class="timeline" style="max-height:260px;overflow-y:auto;padding-right:4px">'+tlHtml+'</div>'
       +'<div class="hist-form">'
       +'<div class="lbl" style="margin-bottom:8px">Registrar atendimento</div>'
@@ -3251,7 +3258,11 @@ function cadRecalcDeHist(h){
 }
 // ═══ ACOMPANHAMENTO — gestores marcam clientes que merecem mais atenção ═══
 function acompHtml(l){
-  if(!l||!l.acompanhamento) return '<span style="color:var(--muted);font-size:12px">—</span>';
+  var sup=(l&&l.suporte)?'<span class="suporte-flag" title="'+escHtml('Suporte pedido'+(l.suporte_por?' por '+l.suporte_por:'')+(l.suporte_msg?': '+l.suporte_msg:''))+'">🆘 SUPORTE</span>':'';
+  if(!l||!l.acompanhamento) return sup||'<span style="color:var(--muted);font-size:12px">—</span>';
+  return '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">'+acompFlag(l)+sup+'</div>';
+}
+function acompFlag(l){
   var tit='Marcado para acompanhamento'+(l.acompanhamento_por?' por '+l.acompanhamento_por:'')+(l.acompanhamento_em?' em '+new Date(l.acompanhamento_em).toLocaleDateString('pt-BR'):'');
   return '<span class="acomp-flag" title="'+tit+'">🚩 ACOMPANHAR</span>';
 }
@@ -3277,6 +3288,69 @@ async function toggleAcompanhamento(id){
   toast(on?'🚩 Cliente marcado para acompanhamento':'Acompanhamento removido');
   if(String(currentLeadId)===String(id)) renderTab(l,currentTab);
 }
+
+// ═══ SUPORTE — corretor pede ajuda da gestão (Fernanda e Diogo) com um lead ═══
+var SUPORTE_GESTAO=['fernanda','diogo'];
+function isGestaoSuporte(){
+  if(!currentUser||!currentUser.nome) return false;
+  var n=String(currentUser.nome).trim().toLowerCase().split(' ')[0];
+  return SUPORTE_GESTAO.indexOf(n)!==-1;
+}
+function suporteBoxHtml(l){
+  if(!l.suporte){
+    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border)">'
+      +'<div style="font-size:12px;color:var(--muted)">Precisa de ajuda com este cliente? A gestão (Fernanda e Diogo) recebe o alerta.</div>'
+      +'<button class="btn btn-sm" onclick="pedirSuporte('+JSON.stringify(l.id)+')" style="background:#f0a500;color:#fff;border-color:#f0a500"><i class="ti ti-lifebuoy"></i>SUPORTE</button></div>';
+  }
+  var quando=l.suporte_em?new Date(l.suporte_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;border-radius:var(--radius);background:#fff6db;border:1px solid #f5d77a;border-left:4px solid #f0a500">'
+    +'<div style="font-size:12px;color:#7a4b00">🆘 <strong>SUPORTE PEDIDO</strong>'+(l.suporte_por?' por <strong>'+escHtml(l.suporte_por)+'</strong>':'')+(quando?' em '+quando:'')
+    +(l.suporte_msg?'<div style="margin-top:3px;font-style:italic">"'+escHtml(l.suporte_msg)+'"</div>':'')+'</div>'
+    +((isGestaoSuporte()||isAdminDoc()||(currentUser&&currentUser.nome===l.suporte_por))?'<button class="btn btn-sm" onclick="resolverSuporte('+JSON.stringify(l.id)+')"><i class="ti ti-check"></i>Marcar como resolvido</button>':'')
+    +'</div>';
+}
+async function pedirSuporte(id){
+  var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
+  var msg=prompt('Pedir SUPORTE à gestão (Fernanda e Diogo) para '+(l.nome||'este lead')+'.\n\nEm que você precisa de ajuda? (opcional)','');
+  if(msg===null) return;
+  var patch={suporte:true,suporte_por:currentUser?currentUser.nome:null,suporte_em:new Date().toISOString(),suporte_msg:(msg||'').trim()||null};
+  var r=await sb.from('leads').update(patch).eq('id',id);
+  if(r.error){toast('Erro: '+r.error.message);return;}
+  atualizarLeadLocal(id,patch);
+  toast('🆘 Pedido de suporte enviado para Fernanda e Diogo');
+  if(String(currentLeadId)===String(id)) renderTab(l,currentTab);
+}
+async function resolverSuporte(id){
+  var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
+  if(!confirm('Marcar o pedido de suporte como resolvido?'))return;
+  var patch={suporte:false,suporte_por:null,suporte_em:null,suporte_msg:null};
+  var r=await sb.from('leads').update(patch).eq('id',id);
+  if(r.error){toast('Erro: '+r.error.message);return;}
+  atualizarLeadLocal(id,patch);
+  toast('✅ Suporte resolvido');
+  if(String(currentLeadId)===String(id)) renderTab(l,currentTab);
+}
+// Para Fernanda e Diogo: verifica novos pedidos de suporte a cada 2 minutos, sem precisar recarregar.
+var _suporteVistos=null;
+async function checarSuporteNovos(){
+  if(!isGestaoSuporte()) return;
+  try{
+    var r=await sb.from('leads').select('id,nome,suporte,suporte_por,suporte_em,suporte_msg').eq('suporte',true);
+    if(r.error||!r.data) return;
+    var ids={}; r.data.forEach(function(x){ids[x.id]=true;});
+    var novos=_suporteVistos?r.data.filter(function(x){return !_suporteVistos[x.id];}):[];
+    _suporteVistos=ids;
+    var mudou=false;
+    leads.forEach(function(l){
+      var s2=r.data.find(function(x){return String(x.id)===String(l.id);});
+      if(s2&&!l.suporte){Object.assign(l,s2);mudou=true;}
+      else if(!s2&&l.suporte){l.suporte=false;l.suporte_por=null;l.suporte_em=null;l.suporte_msg=null;mudou=true;}
+    });
+    if(mudou){filterLeads();renderDash();renderAlertas();}
+    novos.forEach(function(x){toast('🆘 '+(x.suporte_por||'Um corretor')+' pediu SUPORTE com o lead '+(x.nome||''));});
+  }catch(e){console.error(e);}
+}
+setInterval(checarSuporteNovos,120000);
 
 async function delHist(id,idx){
   var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
@@ -3535,6 +3609,9 @@ function renderDash(){
   var elDs=document.getElementById('m-desistiu'); if(elDs) elDs.textContent=desistiu;
   document.getElementById('m-vendido').textContent=vendido;
   var elAc=document.getElementById('m-acomp'); if(elAc) elAc.textContent=leads.filter(function(l){return !!l.acompanhamento;}).length;
+  var nSup=leads.filter(function(l){return !!l.suporte;}).length;
+  var elSd=document.getElementById('suporte-dash'); if(elSd) elSd.style.display=(isGestaoSuporte()&&nSup)?'flex':'none';
+  var elSn=document.getElementById('m-suporte'); if(elSn) elSn.textContent=nSup;
   document.getElementById('badge-leads').textContent=total;
 
   var sc={};leads.forEach(function(l){var s=(l.status||'EM QUALIFICAÇÃO').toUpperCase();sc[s]=(sc[s]||0)+1;});
@@ -4048,7 +4125,9 @@ function renderAlertas(){
     {tipo:'warn',icon:'ti-calendar-x',msg:agP+' visitas agendadas sem confirmação'},
     {tipo:'warn',icon:'ti-file-invoice',msg:pr+' propostas ativas aguardando resposta'}
   ].filter(function(a){return parseInt(a.msg)>0;});
-  document.getElementById('badge-alertas').textContent=q+sr+r3n+acn+pan+cadV;
+  var supL=isGestaoSuporte()?leads.filter(function(l){return !!l.suporte;}):[];
+  if(supL.length) al.unshift({tipo:'danger',icon:'ti-lifebuoy',msg:supL.length+' pedido(s) de SUPORTE — corretor precisa de ajuda: '+supL.map(function(l){return '<a href="#" onclick="openDetail('+JSON.stringify(l.id)+',\'hist\');return false" style="color:inherit;font-weight:700">'+escHtml(l.nome||'—')+(l.suporte_por?' ('+escHtml(l.suporte_por)+')':'')+'</a>';}).join(', ')});
+  document.getElementById('badge-alertas').textContent=q+sr+r3n+acn+pan+cadV+supL.length;
   document.getElementById('alerta-ts').textContent='Atualizado '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   document.getElementById('alertas-list').innerHTML=al.length
     ?al.map(function(a){return '<div class="alert-row '+a.tipo+'"><i class="ti '+a.icon+'"></i><span style="font-size:13px;flex:1">'+a.msg+'</span></div>';}).join('')
@@ -6130,6 +6209,10 @@ function mostrarResumoAbertura(){
   body.innerHTML=
     bloco('Vendas',ult,'Vendemos hoje! 🎉','sem vender','Nenhuma venda registrada',ult?('Última: '+escHtml(ult.v.cliente||'—')+(ult.v.empr?' · '+escHtml(ult.v.empr):'')+' · '+f(ult.d)):'')
     +bloco('Novos leads',ul,'Entrou lead hoje ✅','sem novo lead','Nenhum lead encontrado',ul?('Último: '+escHtml(ul.l.nome||'—')+' · '+f(ul.d)):'');
+  var supA=isGestaoSuporte()?leads.filter(function(l){return !!l.suporte;}):[];
+  if(supA.length) body.innerHTML='<div style="border:1px solid #f5d77a;border-left:4px solid #f0a500;background:#fff6db;border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;cursor:pointer" onclick="closeModal(\'resumo\');irParaLeads({ac:\'SUP\'})">'
+    +'<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#7a4b00">🆘 Pedidos de suporte</div>'
+    +'<div style="font-size:14px;margin-top:4px;color:#7a4b00"><strong>'+supA.length+'</strong> lead(s) com corretor pedindo ajuda. Clique para ver.</div></div>'+body.innerHTML;
   openModal('resumo');
 }
 
