@@ -2551,9 +2551,11 @@ function openWA(tel,nome,empr) {
   window.open('https://web.whatsapp.com/send?phone=' + f + '&text=' + encodeURIComponent(msg), '_blank');
 }
 
+// Registros automáticos antigos de "Dados atualizados" (aba Editar) ficam ocultos no histórico.
+function histOculto(h){ return !!h && h.texto==='Dados atualizados'; }
 function getLastHist(l) {
   if (Array.isArray(l.historico)) {
-    var h = l.historico;
+    var h = l.historico.filter(function(x){ return !histOculto(x); });
     return h.length ? h[h.length - 1] : null;
   }
   // Histórico completo ainda não foi carregado (lista principal, pra ficar leve) —
@@ -3098,7 +3100,7 @@ function renderTab(l,tab){
       +'</div></div>'
       +'<div style="margin-bottom:12px"><div class="lbl" style="margin-bottom:5px">Último atendimento</div>'+lcHtml(l)+'</div>'
       +'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:12px">'
-      +'<button class="btn btn-sm" onclick="goTab(1)"><i class="ti ti-history"></i>Histórico ('+(l.historico||[]).length+')</button>'
+      +'<button class="btn btn-sm" onclick="goTab(1)"><i class="ti ti-history"></i>Histórico ('+(l.historico||[]).filter(function(h){return !histOculto(h);}).length+')</button>'
       +'<button class="btn btn-sm" onclick="goTab(2)"><i class="ti ti-checklist"></i>Roteiro</button>'
       +'<button class="btn btn-sm" onclick="goTab(3)"><i class="ti ti-file-invoice"></i>Proposta</button>'
       +'<button class="btn btn-sm" onclick="goTab(4)"><i class="ti ti-edit"></i>Editar</button>'
@@ -3125,7 +3127,8 @@ function renderTab(l,tab){
       {cod:'TT', label:'Enviado para Disparos de fechamento', cor:'#e74c3c', tipo:'ret'},
       {cod:'EC', label:'Contato encaminhado para corretor', cor:'#16a085', tipo:'env'},
     ];
-    var tlHtml=hist.length?hist.map(function(h,i){return {h:h,i:i};}).sort(function(a,b){var ta=histParse(a.h.data),tb=histParse(b.h.data);if(ta&&tb&&ta!==tb)return tb-ta;return b.i-a.i;}).map(function(o){var h=o.h,hi=o.i;
+    var histVis=hist.filter(function(h){return !histOculto(h);});
+    var tlHtml=histVis.length?hist.map(function(h,i){return {h:h,i:i};}).filter(function(o){return !histOculto(o.h);}).sort(function(a,b){var ta=histParse(a.h.data),tb=histParse(b.h.data);if(ta&&tb&&ta!==tb)return tb-ta;return b.i-a.i;}).map(function(o){var h=o.h,hi=o.i;
       var cfg=TIPO_CFG[h.tipo]||TIPO_CFG.env;
       var cor=cores[h.tipo]||'#95a5a6';
       return '<div class="tl-item"><div class="tl-left"><div class="tl-dot" style="background:'+cor+'"><i class="ti '+cfg.icon+'" style="font-size:12px;color:#fff"></i></div><div class="tl-line"></div></div>'
@@ -3474,7 +3477,7 @@ async function addHist(id){
 
 async function saveEdit(id){
   var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
-  var novoItem = {tipo:'ok',texto:'Dados atualizados',data:nowStr(),autor:currentUser.nome};
+  // Salvar a aba Editar não grava mais "Dados atualizados" no histórico nem mexe no último contato.
   var campos={
     nome:document.getElementById('e-nome').value.trim(),
     telefone:document.getElementById('e-tel').value.trim(),
@@ -3495,12 +3498,8 @@ async function saveEdit(id){
   if(campos.status!==l.status && (campos.status||'').toUpperCase()!=='REPESCAGEM'){ campos.cadencia_inicio=null; campos.cadencia_etapa=0; }
   var r=await sb.from('leads').update(campos).eq('id',id);
   if(r.error){toast('Erro: '+r.error.message);return;}
-  var rh = await sb.rpc('historico_append', {p_id:id, p_item:novoItem, p_tipo:novoItem.tipo, p_data:novoItem.data});
-  if(rh.error){ console.error(rh.error); }
   toast('Atualizado!');
-  historicosCache = null;
-  l.historico=(Array.isArray(l.historico)?l.historico:[]).concat([novoItem]);
-  atualizarLeadLocal(id, Object.assign({}, campos, {ultimo_contato_tipo:novoItem.tipo, ultimo_contato_data:novoItem.data, ultimo_contato_cod:novoItem.cod||null}));
+  atualizarLeadLocal(id, campos);
   document.getElementById('d-nome').textContent=l.nome;renderTab(l,'dados');document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});document.querySelectorAll('.tab-btn')[0].classList.add('active');
 }
 
