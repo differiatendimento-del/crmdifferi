@@ -9067,8 +9067,15 @@ function hojeAcao(l){
   if(et==='ATENDIMENTO CORRETOR') return 'Classificar para a próxima etapa (48h)';
   if(et==='EM NEGOCIAÇÃO') return 'Contato de negociação (a cada 2 dias)';
   if(et==='PARA AQUECER') return 'Aquecer (a cada 15 dias)';
-  if(et==='REPESCAGEM') return t.r3?'Iniciar cadência D1':'Recontatar ou iniciar D1';
+  if(et==='REPESCAGEM') return 'Enviar D1 (entrar na cadência)';
   return 'Recontatar';
+}
+// Botão rápido "Enviei Dn" (registra o envio da cadência e o lead sai da lista).
+function hojeBotaoEnviei(l){
+  var et=(l.status||'').toUpperCase(), e=parseInt(l.cadencia_etapa||0,10);
+  if(et==='REPESCAGEM' && !l.cadencia_inicio) return '<button class="btn btn-primary btn-xs" style="margin-left:4px" title="Registrar que o D1 foi enviado" onclick="iniciarCadencia('+JSON.stringify(l.id)+').then(renderHoje)">✅ Enviei D1</button>';
+  if(l.cadencia_inicio && e>=1 && e<=4) return '<button class="btn btn-primary btn-xs" style="margin-left:4px" title="Registrar que o D'+(e+1)+' foi enviado" onclick="marcarCadenciaEnviada('+JSON.stringify(l.id)+').then(renderHoje)">✅ Enviei D'+(e+1)+'</button>';
+  return '';
 }
 // Atraso em dias (quanto maior, mais no topo).
 function hojeAtraso(l){
@@ -9131,6 +9138,7 @@ function renderHoje(){
       +'<div style="font-size:11px;color:var(--muted)">'+mxEsc(l.empreendimento||'—')+' · '+mxEsc(l.telefone||'—')+(mxIsAdmin()?' · '+mxEsc(l.corretor||'sem corretor'):'')+(at>0&&at<999?' · <span style="color:var(--danger)">'+at+' dia(s) de atraso</span>':'')+(at>=999?' · <span style="color:var(--danger)">nunca teve contato</span>':'')+'</div></div>'
       +timerHtml(l)
       +'<button class="btn btn-wa btn-xs" style="margin-left:6px" title="WhatsApp" onclick="openWA('+qa(l.telefone)+','+qa(l.nome)+','+qa(l.empreendimento)+')"><i class="ti ti-brand-whatsapp"></i></button>'
+      +hojeBotaoEnviei(l)
       +'<button class="btn btn-xs" style="margin-left:4px" title="Registrar contato" onclick="openDetail('+JSON.stringify(l.id)+',\'hist\')"><i class="ti ti-pencil"></i></button>'
       +'<button class="btn btn-xs" style="margin-left:4px" title="Marcar data do próximo contato" onclick="marcarProximoContato('+JSON.stringify(l.id)+')"><i class="ti ti-calendar-time"></i></button>'
       +'<button class="btn btn-xs" style="margin-left:4px" title="Agendar visita" onclick="agendarVisitaLead('+JSON.stringify(l.id)+')"><i class="ti ti-home"></i></button>'
