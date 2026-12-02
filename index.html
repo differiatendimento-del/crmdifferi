@@ -3146,18 +3146,18 @@ function renderTab(l,tab){
         +' <span style="font-size:11px">'+cd.label+'</span></div>';
     }).join('');
 
-    cont.innerHTML=acompBoxHtml(l)+suporteBoxHtml(l)
-      +'<div class="timeline" style="max-height:260px;overflow-y:auto;padding-right:4px">'+tlHtml+'</div>'
+    cont.innerHTML='<div class="timeline" style="max-height:260px;overflow-y:auto;padding-right:4px">'+tlHtml+'</div>'
       +'<div class="hist-form">'
       +'<div class="lbl" style="margin-bottom:8px">Registrar atendimento</div>'
       +'<div class="hist-tipos" style="margin-bottom:10px">'+codigosBtns+'</div>'
       +'<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap"><label for="hist-data" style="font-size:12px;font-weight:600">📅 Data do atendimento</label><input type="datetime-local" class="fc" id="hist-data" value="'+histDtInput(new Date())+'" max="'+histDtInput(new Date())+'" style="width:auto;padding:4px 8px"><a href="javascript:void(0)" onclick="document.getElementById(\'hist-data\').value=histDtInput(new Date())" style="font-size:11px;color:var(--muted)">agora</a></div>'
       +'<label style="display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:12px;font-weight:600;cursor:pointer;background:#f0f4ff;border:1px solid #c9d6ff;border-radius:8px;padding:6px 10px"><input type="checkbox" id="hist-diana" style="width:16px;height:16px"> 🤖 Atendimento realizado pela Diana (robô)</label>'
       +'<textarea class="fc" id="hist-txt" rows="2" placeholder="Descreva o contato realizado..."></textarea>'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">'
       +'<span style="font-size:11px;color:var(--muted)" id="hist-cod-selected">Nenhum código selecionado</span>'
-      +'<button class="btn btn-primary btn-sm" onclick="addHist('+JSON.stringify(l.id)+')"><i class="ti ti-check"></i>Registrar</button>'
-      +'</div></div>';
+      +'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+acompBtnHtml(l)+suporteBtnHtml(l)
+      +'<button class="btn btn-primary btn-sm" onclick="addHist('+JSON.stringify(l.id)+')"><i class="ti ti-check"></i>Registrar</button></div>'
+      +'</div>'+acompInfoHtml(l)+suporteInfoHtml(l)+'</div>';
   }
 
   else if(tab==='checklist'){
@@ -3289,15 +3289,23 @@ function acompFlag(l){
   var tit='Marcado para acompanhamento'+(l.acompanhamento_por?' por '+l.acompanhamento_por:'')+(l.acompanhamento_em?' em '+new Date(l.acompanhamento_em).toLocaleDateString('pt-BR'):'');
   return '<span class="acomp-flag" title="'+tit+'">🚩 ACOMPANHAR</span>';
 }
-function acompBoxHtml(l){
+function acompBtnHtml(l){
+  if(!isAdminDoc()) return '';
   var on=!!l.acompanhamento;
-  var info=on?('Marcado'+(l.acompanhamento_por?' por <strong>'+l.acompanhamento_por+'</strong>':'')+(l.acompanhamento_em?' em '+new Date(l.acompanhamento_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'')):'Marque se este cliente merece mais atenção da equipe.';
-  var btn=isAdminDoc()
-    ?'<button class="btn btn-sm" onclick="toggleAcompanhamento('+JSON.stringify(l.id)+')" style="'+(on?'':'background:#c0392b;color:#fff;border-color:#c0392b')+'">'+(on?'<i class="ti ti-flag-off"></i>Remover acompanhamento':'<i class="ti ti-flag"></i>ACOMPANHAMENTO')+'</button>'
-    :'';
-  if(!on&&!btn) return '';
-  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;border-radius:var(--radius);'+(on?'background:#fdecea;border:1px solid #f5b7b1;border-left:4px solid #c0392b':'background:var(--surface);border:1px solid var(--border)')+'">'
-    +'<div style="font-size:12px;'+(on?'color:#a93226':'color:var(--muted)')+'">'+(on?'🚩 <strong>EM ACOMPANHAMENTO</strong> · ':'')+info+'</div>'+btn+'</div>';
+  return '<button class="btn btn-sm" title="'+(on?'Tirar este cliente do acompanhamento':'Marcar este cliente para mais atenção da equipe')+'" onclick="toggleAcompanhamento('+JSON.stringify(l.id)+')" style="'+(on?'':'background:#c0392b;color:#fff;border-color:#c0392b')+'">'+(on?'<i class="ti ti-flag-off"></i>Remover acompanhamento':'<i class="ti ti-flag"></i>ACOMPANHAMENTO')+'</button>';
+}
+function acompInfoHtml(l){
+  if(!l.acompanhamento) return '';
+  var quando=l.acompanhamento_em?new Date(l.acompanhamento_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  return '<div style="margin-top:8px;font-size:12px;color:#a93226;background:#fdecea;border:1px solid #f5b7b1;border-left:4px solid #c0392b;border-radius:var(--radius);padding:6px 10px">🚩 <strong>EM ACOMPANHAMENTO</strong>'+(l.acompanhamento_por?' · marcado por <strong>'+escHtml(l.acompanhamento_por)+'</strong>':'')+(quando?' em '+quando:'')+'</div>';
+}
+// Re-desenha a aba sem perder o que já foi digitado no registro de atendimento.
+function renderTabMantendoTexto(l){
+  var t=document.getElementById('hist-txt'), d=document.getElementById('hist-data');
+  var tv=t?t.value:'', dv=d?d.value:'';
+  renderTab(l,currentTab);
+  var t2=document.getElementById('hist-txt'), d2=document.getElementById('hist-data');
+  if(t2&&tv) t2.value=tv; if(d2&&dv) d2.value=dv;
 }
 async function toggleAcompanhamento(id){
   if(!isAdminDoc()){toast('Apenas gestores podem alterar o acompanhamento');return;}
@@ -3309,7 +3317,7 @@ async function toggleAcompanhamento(id){
   if(r.error){toast('Erro: '+r.error.message);return;}
   atualizarLeadLocal(id,patch);
   toast(on?'🚩 Cliente marcado para acompanhamento':'Acompanhamento removido');
-  if(String(currentLeadId)===String(id)) renderTab(l,currentTab);
+  if(String(currentLeadId)===String(id)) renderTabMantendoTexto(l);
 }
 
 // ═══ SUPORTE — corretor pede ajuda da gestão (Fernanda e Diogo) com um lead ═══
@@ -3319,18 +3327,16 @@ function isGestaoSuporte(){
   var n=String(currentUser.nome).trim().toLowerCase().split(' ')[0];
   return SUPORTE_GESTAO.indexOf(n)!==-1;
 }
-function suporteBoxHtml(l){
-  if(!l.suporte){
-    return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;border-radius:var(--radius);background:var(--surface);border:1px solid var(--border)">'
-      +'<div style="font-size:12px;color:var(--muted)">Precisa de ajuda com este cliente? A gestão (Fernanda e Diogo) recebe o alerta.</div>'
-      +'<button class="btn btn-sm" onclick="pedirSuporte('+JSON.stringify(l.id)+')" style="background:#f0a500;color:#fff;border-color:#f0a500"><i class="ti ti-lifebuoy"></i>SUPORTE</button></div>';
-  }
+function suporteBtnHtml(l){
+  if(!l.suporte) return '<button class="btn btn-sm" title="Pedir ajuda da gestão (Fernanda e Diogo) com este cliente" onclick="pedirSuporte('+JSON.stringify(l.id)+')" style="background:#f0a500;color:#fff;border-color:#f0a500"><i class="ti ti-lifebuoy"></i>SUPORTE</button>';
+  if(isGestaoSuporte()||isAdminDoc()||(currentUser&&currentUser.nome===l.suporte_por)) return '<button class="btn btn-sm" onclick="resolverSuporte('+JSON.stringify(l.id)+')"><i class="ti ti-check"></i>Suporte resolvido</button>';
+  return '';
+}
+function suporteInfoHtml(l){
+  if(!l.suporte) return '';
   var quando=l.suporte_em?new Date(l.suporte_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
-  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;border-radius:var(--radius);background:#fff6db;border:1px solid #f5d77a;border-left:4px solid #f0a500">'
-    +'<div style="font-size:12px;color:#7a4b00">🆘 <strong>SUPORTE PEDIDO</strong>'+(l.suporte_por?' por <strong>'+escHtml(l.suporte_por)+'</strong>':'')+(quando?' em '+quando:'')
-    +(l.suporte_msg?'<div style="margin-top:3px;font-style:italic">"'+escHtml(l.suporte_msg)+'"</div>':'')+'</div>'
-    +((isGestaoSuporte()||isAdminDoc()||(currentUser&&currentUser.nome===l.suporte_por))?'<button class="btn btn-sm" onclick="resolverSuporte('+JSON.stringify(l.id)+')"><i class="ti ti-check"></i>Marcar como resolvido</button>':'')
-    +'</div>';
+  return '<div style="margin-top:8px;font-size:12px;color:#7a4b00;background:#fff6db;border:1px solid #f5d77a;border-left:4px solid #f0a500;border-radius:var(--radius);padding:6px 10px">🆘 <strong>SUPORTE PEDIDO</strong>'+(l.suporte_por?' por <strong>'+escHtml(l.suporte_por)+'</strong>':'')+(quando?' em '+quando:'')
+    +(l.suporte_msg?'<div style="margin-top:3px;font-style:italic">"'+escHtml(l.suporte_msg)+'"</div>':'')+'</div>';
 }
 async function pedirSuporte(id){
   var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
@@ -3341,7 +3347,7 @@ async function pedirSuporte(id){
   if(r.error){toast('Erro: '+r.error.message);return;}
   atualizarLeadLocal(id,patch);
   toast('🆘 Pedido de suporte enviado para Fernanda e Diogo');
-  if(String(currentLeadId)===String(id)) renderTab(l,currentTab);
+  if(String(currentLeadId)===String(id)) renderTabMantendoTexto(l);
 }
 async function resolverSuporte(id){
   var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
@@ -3351,7 +3357,7 @@ async function resolverSuporte(id){
   if(r.error){toast('Erro: '+r.error.message);return;}
   atualizarLeadLocal(id,patch);
   toast('✅ Suporte resolvido');
-  if(String(currentLeadId)===String(id)) renderTab(l,currentTab);
+  if(String(currentLeadId)===String(id)) renderTabMantendoTexto(l);
 }
 // Para Fernanda e Diogo: verifica novos pedidos de suporte a cada 2 minutos, sem precisar recarregar.
 var _suporteVistos=null;
