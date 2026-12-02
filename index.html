@@ -67,6 +67,11 @@ body{font-family:"DM Sans",sans-serif;font-size:14px;color:var(--text);backgroun
 .btn-wa:hover{background:rgba(37,211,102,.22)}
 .content{flex:1;overflow-y:auto;padding:20px}
 .panel{display:none}.panel.active{display:block}
+.acomp-flag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#fff;background:#c0392b;border-radius:99px;padding:3px 8px;white-space:nowrap;animation:acompPulse 1.6s ease-in-out infinite}
+@keyframes acompPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.45)}50%{box-shadow:0 0 0 5px rgba(192,57,43,0)}}
+.acomp-dash{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fdecea;color:#a93226;border:1px solid #f5b7b1;border-left:5px solid #c0392b;border-radius:var(--radius-lg);padding:12px 16px;margin-bottom:14px;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.acomp-dash:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(192,57,43,.18)}
+.acomp-dash-num{font-size:22px;font-weight:800;background:#c0392b;color:#fff;border-radius:10px;min-width:40px;text-align:center;padding:2px 10px}
 .metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
 .metric-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:16px;box-shadow:var(--shadow)}
 .metric-label{font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between}
@@ -317,6 +322,10 @@ textarea.fc{resize:vertical;min-height:60px}
 
     <!-- DASHBOARD -->
     <div class="panel active" id="panel-dashboard">
+      <div class="acomp-dash" onclick="irParaLeads({ac:'SIM'})" title="Ver os clientes marcados para acompanhamento">
+        <div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">🚩</span><div><div style="font-size:14px;font-weight:700">Acompanhamento</div><div style="font-size:12px;opacity:.85">Clientes marcados pelos gestores para mais atenção</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="acomp-dash-num" id="m-acomp">—</span><span style="font-size:12px;font-weight:600">Ver clientes <i class="ti ti-arrow-right"></i></span></div>
+      </div>
       <div class="metrics-grid">
         <div class="metric-card click" title="Ver esses leads" onclick="irParaLeads({})"><div class="metric-label">Total Leads<i class="ti ti-users" style="font-size:15px;color:var(--accent)"></i></div><div class="metric-val" id="m-total">—</div><div class="metric-sub">na base</div></div>
         <div class="metric-card click" title="Ver esses leads" onclick="irParaLeads({et:'ATENDIMENTO CORRETOR'})"><div class="metric-label">Atend. Corretor<i class="ti ti-headset" style="font-size:15px;color:var(--warn)"></i></div><div class="metric-val" style="color:var(--warn)" id="m-atend">—</div><div class="metric-sub">ativos</div></div>
@@ -345,6 +354,7 @@ textarea.fc{resize:vertical;min-height:60px}
         <select class="filter-sel" id="fil-cr" onchange="filterLeads()"><option value="">Todos os corretores</option><option>Sandryne</option><option>Diogo</option><option>Fernanda</option><option>Renata</option></select>
         <select class="filter-sel" id="fil-or" onchange="filterLeads()"><option value="">Todas as origens</option><option>ANUNCIO</option><option>DISPARO</option><option>INTERNET</option><option>pessoalmente</option><option>LOJA</option><option>INDICAÇÃO</option><option>WASELLER</option></select>
         <select class="filter-sel" id="fil-an" onchange="filterLeads()"><option value="">Todos os anúncios</option></select>
+        <select class="filter-sel" id="fil-ac" onchange="filterLeads()" title="Clientes marcados pelos gestores para mais atenção"><option value="">Acompanhamento: todos</option><option value="SIM">🚩 Em acompanhamento</option><option value="NAO">Sem acompanhamento</option></select>
         
         <span id="fil-dt-range" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><input type="date" class="filter-sel" id="fil-dt-dia" title="Filtrar pela data de entrada" onchange="filterLeads()"> <a href="#" onclick="limparFiltroData();return false" style="color:var(--accent);text-decoration:none">limpar</a></span>
         <div class="chip" id="chip-sr" onclick="toggleSR(this)">⏰ +3 dias</div>
@@ -353,8 +363,8 @@ textarea.fc{resize:vertical;min-height:60px}
       </div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th style="width:5px;padding:10px 0 10px 8px"></th><th>Nome</th><th>Telefone</th><th>Perfil</th><th>Anúncio</th><th>Faixa</th><th>Etiqueta</th><th>Status Geral</th><th style="min-width:200px">Último contato</th><th>Data entrada</th><th>Corretor</th><th>Ação</th></tr></thead>
-          <tbody id="leads-body"><tr><td colspan="12" style="text-align:center;padding:30px;color:var(--muted)">Carregando...</td></tr></tbody>
+          <thead><tr><th style="width:5px;padding:10px 0 10px 8px"></th><th>Nome</th><th>Telefone</th><th>Perfil</th><th>Anúncio</th><th>Faixa</th><th>Etiqueta</th><th>Status Geral</th><th title="Clientes marcados pelos gestores para mais atenção">Acompanhamento</th><th style="min-width:200px">Último contato</th><th>Data entrada</th><th>Corretor</th><th>Ação</th></tr></thead>
+          <tbody id="leads-body"><tr><td colspan="13" style="text-align:center;padding:30px;color:var(--muted)">Carregando...</td></tr></tbody>
         </table>
       </div>
       <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-top:14px" id="leads-pagination">
@@ -2668,7 +2678,7 @@ async function loadLeads(){
     // usa ultimo_contato_tipo/data pra manter o "+3 dias sem contato" funcionando.
     // O histórico completo de cada lead é buscado à parte quando ele é aberto (garantirHistoricoCompleto).
     // Leads "adormecidos" (arquivado=true) também ficam de fora — veja panel-arquivados.
-    var COLUNAS_LEADS = 'id,nome,telefone,interesse,empreendimento,valor,status,status_geral,origem,canal,observacoes,data_contato,data_venda,corretor,criado_por,propostas,empreendimentos_enviados,created_at,ultimo_contato_tipo,ultimo_contato_data,ultimo_contato_cod,fechamento,etapa_desde,proximo_contato,arquivado,cadencia_inicio,cadencia_etapa';
+    var COLUNAS_LEADS = 'id,nome,telefone,interesse,empreendimento,valor,status,status_geral,origem,canal,observacoes,data_contato,data_venda,corretor,criado_por,propostas,empreendimentos_enviados,created_at,ultimo_contato_tipo,ultimo_contato_data,ultimo_contato_cod,fechamento,etapa_desde,proximo_contato,arquivado,cadencia_inicio,cadencia_etapa,acompanhamento,acompanhamento_por,acompanhamento_em';
     var todos = await fetchAllRows('leads', 'created_at', false, COLUNAS_LEADS, function(q){
       return q.or('arquivado.eq.false,arquivado.is.null');
     });
@@ -2872,6 +2882,7 @@ function filterLeads(){
   var cr=document.getElementById('fil-cr').value;
   var or=document.getElementById('fil-or').value;
   var an=document.getElementById('fil-an')?document.getElementById('fil-an').value:'';
+  var ac=document.getElementById('fil-ac')?document.getElementById('fil-ac').value:'';
   var fdt=faixaDataEntrada();
   var fDia=document.getElementById('fil-dt-dia')?document.getElementById('fil-dt-dia').value:'';
   var fMes='',fAno='';
@@ -2883,6 +2894,8 @@ function filterLeads(){
     if(cr&&l.corretor!==cr)return false;
     if(or&&(l.origem||'').toUpperCase()!==or.toUpperCase())return false;
     if(an&&(l.empreendimento||'')!==an)return false;
+    if(ac==='SIM'&&!l.acompanhamento)return false;
+    if(ac==='NAO'&&l.acompanhamento)return false;
     if(fdt||fDia||fMes||fAno){
       var k=leadEntradaKey(l);if(!k)return false;
       if(fdt&&(k<fdt[0]||k>fdt[1]))return false;
@@ -2938,7 +2951,7 @@ function leadsPagProxima() {
 function renderTable(){
   var tbody=document.getElementById('leads-body');
   if(!filteredLeads.length){
-    tbody.innerHTML='<tr><td colspan="12" style="text-align:center;padding:30px;color:var(--muted)">Nenhum lead encontrado</td></tr>';
+    tbody.innerHTML='<tr><td colspan="13" style="text-align:center;padding:30px;color:var(--muted)">Nenhum lead encontrado</td></tr>';
     var pagBar = document.getElementById('leads-pagination'); if (pagBar) pagBar.style.display = 'none';
     return;
   }
@@ -2967,6 +2980,7 @@ function renderTable(){
       +'<td style="font-size:11px;color:var(--muted);white-space:nowrap">'+(l.valor||'—')+'</td>'
       +'<td><span class="pill '+getPillClass(l.status)+'">'+(l.status||'—')+'</span></td>'
       +'<td><span class="pill '+getSGClass(l.status_geral)+'">'+(l.status_geral||'—')+'</span></td>'
+      +'<td>'+acompHtml(l)+'</td>'
       +'<td style="min-width:200px;padding-top:7px;padding-bottom:7px">'+lcHtml(l)+'</td>'
       +'<td style="font-size:12px;color:var(--muted);white-space:nowrap">'+dEntry+'</td>'
       +'<td><div style="display:flex;align-items:center;gap:5px"><div class="avatar av-xs" style="flex-shrink:0">'+ini(l.corretor)+'</div><span style="font-size:12px">'+(l.corretor||'—')+'</span></div></td>'
@@ -3102,7 +3116,8 @@ function renderTab(l,tab){
         +' <span style="font-size:11px">'+cd.label+'</span></div>';
     }).join('');
 
-    cont.innerHTML='<div class="timeline" style="max-height:260px;overflow-y:auto;padding-right:4px">'+tlHtml+'</div>'
+    cont.innerHTML=acompBoxHtml(l)
+      +'<div class="timeline" style="max-height:260px;overflow-y:auto;padding-right:4px">'+tlHtml+'</div>'
       +'<div class="hist-form">'
       +'<div class="lbl" style="margin-bottom:8px">Registrar atendimento</div>'
       +'<div class="hist-tipos" style="margin-bottom:10px">'+codigosBtns+'</div>'
@@ -3234,6 +3249,35 @@ function cadRecalcDeHist(h){
   });
   return {cadencia_inicio:inicio,cadencia_etapa:etapa};
 }
+// ═══ ACOMPANHAMENTO — gestores marcam clientes que merecem mais atenção ═══
+function acompHtml(l){
+  if(!l||!l.acompanhamento) return '<span style="color:var(--muted);font-size:12px">—</span>';
+  var tit='Marcado para acompanhamento'+(l.acompanhamento_por?' por '+l.acompanhamento_por:'')+(l.acompanhamento_em?' em '+new Date(l.acompanhamento_em).toLocaleDateString('pt-BR'):'');
+  return '<span class="acomp-flag" title="'+tit+'">🚩 ACOMPANHAR</span>';
+}
+function acompBoxHtml(l){
+  var on=!!l.acompanhamento;
+  var info=on?('Marcado'+(l.acompanhamento_por?' por <strong>'+l.acompanhamento_por+'</strong>':'')+(l.acompanhamento_em?' em '+new Date(l.acompanhamento_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'')):'Marque se este cliente merece mais atenção da equipe.';
+  var btn=isAdminDoc()
+    ?'<button class="btn btn-sm" onclick="toggleAcompanhamento('+JSON.stringify(l.id)+')" style="'+(on?'':'background:#c0392b;color:#fff;border-color:#c0392b')+'">'+(on?'<i class="ti ti-flag-off"></i>Remover acompanhamento':'<i class="ti ti-flag"></i>ACOMPANHAMENTO')+'</button>'
+    :'';
+  if(!on&&!btn) return '';
+  return '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px;padding:9px 12px;border-radius:var(--radius);'+(on?'background:#fdecea;border:1px solid #f5b7b1;border-left:4px solid #c0392b':'background:var(--surface);border:1px solid var(--border)')+'">'
+    +'<div style="font-size:12px;'+(on?'color:#a93226':'color:var(--muted)')+'">'+(on?'🚩 <strong>EM ACOMPANHAMENTO</strong> · ':'')+info+'</div>'+btn+'</div>';
+}
+async function toggleAcompanhamento(id){
+  if(!isAdminDoc()){toast('Apenas gestores podem alterar o acompanhamento');return;}
+  var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
+  var on=!l.acompanhamento;
+  if(!on&&!confirm('Remover este cliente do acompanhamento?'))return;
+  var patch=on?{acompanhamento:true,acompanhamento_por:currentUser.nome,acompanhamento_em:new Date().toISOString()}:{acompanhamento:false,acompanhamento_por:null,acompanhamento_em:null};
+  var r=await sb.from('leads').update(patch).eq('id',id);
+  if(r.error){toast('Erro: '+r.error.message);return;}
+  atualizarLeadLocal(id,patch);
+  toast(on?'🚩 Cliente marcado para acompanhamento':'Acompanhamento removido');
+  if(String(currentLeadId)===String(id)) renderTab(l,currentTab);
+}
+
 async function delHist(id,idx){
   var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
   var h=await garantirHistoricoCompleto(id);
@@ -3436,12 +3480,13 @@ function atualizarChipDash(){
 function limparDashFiltro(){ dashFiltro=null; atualizarChipDash(); filterLeads(); }
 function irParaLeads(cfg){
   cfg=cfg||{};
-  ['fil-sg','fil-et','fil-cr','fil-or','fil-an','fil-dt-dia'].forEach(function(id){var e=document.getElementById(id); if(e) e.value='';});
+  ['fil-sg','fil-et','fil-cr','fil-or','fil-an','fil-ac','fil-dt-dia'].forEach(function(id){var e=document.getElementById(id); if(e) e.value='';});
   var si=document.getElementById('search-input'); if(si) si.value='';
   filterSRActive=!!cfg.sr;
   var chip=document.getElementById('chip-sr'); if(chip) chip.classList.toggle('on',filterSRActive);
   if(cfg.sg){ var a=document.getElementById('fil-sg'); if(a) a.value=cfg.sg; }
   if(cfg.et){ var b=document.getElementById('fil-et'); if(b) b.value=cfg.et; }
+  if(cfg.ac){ var c2=document.getElementById('fil-ac'); if(c2) c2.value=cfg.ac; }
   dashFiltro=cfg.fn?{fn:cfg.fn,label:cfg.label||'Filtro do dashboard'}:null;
   atualizarChipDash();
   _dashNav=true;
@@ -3489,6 +3534,7 @@ function renderDash(){
   document.getElementById('m-perdido').textContent=perdido;
   var elDs=document.getElementById('m-desistiu'); if(elDs) elDs.textContent=desistiu;
   document.getElementById('m-vendido').textContent=vendido;
+  var elAc=document.getElementById('m-acomp'); if(elAc) elAc.textContent=leads.filter(function(l){return !!l.acompanhamento;}).length;
   document.getElementById('badge-leads').textContent=total;
 
   var sc={};leads.forEach(function(l){var s=(l.status||'EM QUALIFICAÇÃO').toUpperCase();sc[s]=(sc[s]||0)+1;});
