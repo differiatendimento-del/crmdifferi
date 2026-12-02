@@ -730,18 +730,19 @@ textarea.fc{resize:vertical;min-height:60px}
           <div class="chip" onclick="setVendasFilter('mes',this)">Este mês</div>
           <div class="chip" onclick="setVendasFilter('semana',this)">Esta semana</div>
         </div>
-        <button class="btn btn-primary btn-sm" onclick="openModal('new-venda')"><i class="ti ti-plus"></i>Registrar venda</button>
+        <button class="btn btn-primary btn-sm" onclick="novaVenda()"><i class="ti ti-plus"></i>Registrar venda</button>
       </div>
       <!-- MÉTRICAS -->
-      <div class="metrics-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
-        <div class="metric-card" style="border-left:4px solid var(--accent)"><div class="metric-label">VGV Total 🏆</div><div class="metric-val" style="color:var(--accent);font-size:20px" id="vd-vgv">—</div><div class="metric-sub">valor geral de vendas</div></div>
-        <div class="metric-card"><div class="metric-label">Unidades vendidas</div><div class="metric-val" id="vd-unidades">—</div><div class="metric-sub">total de imóveis</div></div>
-        <div class="metric-card"><div class="metric-label">Ticket médio</div><div class="metric-val" style="color:var(--info);font-size:20px" id="vd-ticket">—</div><div class="metric-sub">por venda</div></div>
+      <div class="metrics-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px">
+        <div class="metric-card" style="border-left:4px solid var(--accent)"><div class="metric-label">VGV quitado 🏆</div><div class="metric-val" style="color:var(--accent);font-size:20px" id="vd-vgv">—</div><div class="metric-sub">pela data de quitação da entrada</div></div>
+        <div class="metric-card" style="border-left:4px solid var(--warn)"><div class="metric-label">VGV a receber</div><div class="metric-val" style="color:var(--warn);font-size:20px" id="vd-areceber">—</div><div class="metric-sub" id="vd-areceber-sub">entradas em aberto</div></div>
+        <div class="metric-card"><div class="metric-label">Unidades vendidas</div><div class="metric-val" id="vd-unidades">—</div><div class="metric-sub">pela data da venda</div></div>
+        <div class="metric-card"><div class="metric-label">Ticket médio</div><div class="metric-val" style="color:var(--info);font-size:20px" id="vd-ticket">—</div><div class="metric-sub">por venda (data da venda)</div></div>
         <div class="metric-card"><div class="metric-label">Com parceiro</div><div class="metric-val" style="color:var(--warn)" id="vd-parceiro">—</div><div class="metric-sub">vendas com parceiro</div></div>
       </div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>Data</th><th>Cliente</th><th>Qtde</th><th>Tipo imóvel</th><th>Empreendimento</th><th>VGV</th><th>Captador</th><th>Agendador</th><th>Vendedor</th><th>Parceiro</th><th>Ação</th></tr></thead>
+          <thead><tr><th>Data</th><th>Cliente</th><th>Qtde</th><th>Tipo imóvel</th><th>Empreendimento</th><th>VGV</th><th>Captador</th><th>Agendador</th><th>Vendedor</th><th>Parceiro</th><th>Entrada</th><th>Ação</th></tr></thead>
           <tbody id="vendas-body"></tbody>
         </table>
       </div>
@@ -1855,6 +1856,12 @@ textarea.fc{resize:vertical;min-height:60px}
         <div><label class="lbl">Vendedor</label><select class="fc" id="vd-vendedor"><option>Sandryne</option><option>Diogo</option><option>Fernanda</option><option>Renata</option></select></div>
         <div><label class="lbl">Parceiro?</label><select class="fc" id="vd-parceiro2"><option>NÃO</option><option>SIM</option></select></div>
       </div>
+      <div class="form-row">
+        <div><label class="lbl">Entrada</label><select class="fc" id="vd-entrada-status" onchange="vdEntradaUI()"><option value="quitada">Quitada (à vista ou já paga)</option><option value="aguardando">Parcelada · aguardando quitação</option><option value="distrato">Distrato (cliente desistiu)</option></select></div>
+        <div id="vd-wrap-prevista" style="display:none"><label class="lbl">Data da última parcela</label><input class="fc" id="vd-entrada-prevista" type="date"></div>
+        <div id="vd-wrap-quitada"><label class="lbl">Quitada em</label><input class="fc" id="vd-entrada-quitada" type="date"></div>
+      </div>
+      <div style="font-size:11px;color:var(--muted);margin-top:-4px">A venda conta no mês da <b>data da venda</b>. O VGV só conta no mês em que a entrada for quitada.</div>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('new-venda')">Cancelar</button>
@@ -5226,6 +5233,7 @@ function abrirVendaAPartirDaCaptacao(capt) {
   document.getElementById('vd-agendador').value = capt.corretor || 'Sandryne';
   document.getElementById('vd-vendedor').value = capt.corretor || 'Sandryne';
   document.getElementById('vd-parceiro2').value = 'NÃO';
+  vdSetEntrada({});
   toast('💰 Captação vendida! Confirme os dados da venda pra contabilizar.');
   openModal('new-venda');
 }
@@ -6152,6 +6160,10 @@ function vendaParseData(v){
   if(m){var h=new Date(); var d=new Date(h.getFullYear(),+m[2]-1,+m[1]); if(d>h) d=new Date(h.getFullYear()-1,+m[2]-1,+m[1]); return d;}
   return null;
 }
+// Entrada: 'quitada' (padrão, inclui vendas antigas), 'aguardando' ou 'distrato'.
+function vendaStatus(v){ var s=String((v&&v.entrada_status)||'').toLowerCase(); return (s==='aguardando'||s==='distrato')?s:'quitada'; }
+// Data em que o VGV conta: quitação da entrada (vendas antigas sem essa data usam a data da venda).
+function vendaDataQuitacao(v){ if(vendaStatus(v)!=='quitada') return null; return vendaParseData(v.entrada_quitada_em)||vendaParseData(v.data); }
 function vendaParseValor(x){
   var t=String(x==null?'':x).replace(/R\$|\s/g,''); if(!t) return 0;
   if(t.indexOf(',')!==-1) t=t.replace(/\./g,'').replace(',','.');
@@ -6175,23 +6187,26 @@ function renderGraficoVendasMes(){
   for(var i=11;i>=0;i--){ var d=new Date(hoje.getFullYear(),hoje.getMonth()-i,1); meses.push({y:d.getFullYear(),m:d.getMonth(),n:0,un:0,vgv:0}); }
   var semData=0, foraJanela=0;
   (vendasItems||[]).forEach(function(v){
+    if(vendaStatus(v)==='distrato') return;
+    var dq=vendaDataQuitacao(v);
+    if(dq){ var aq=meses.filter(function(x){return x.y===dq.getFullYear()&&x.m===dq.getMonth();})[0]; if(aq) aq.vgv+=vendaParseValor(v.vgv); }
     var d=vendaParseData(v.data);
     if(!d){ semData++; return; }
     var alvo=meses.filter(function(x){return x.y===d.getFullYear()&&x.m===d.getMonth();})[0];
     if(!alvo){ foraJanela++; return; }
-    alvo.n++; alvo.un+=(parseInt(v.qtde)||1); alvo.vgv+=vendaParseValor(v.vgv);
+    alvo.n++; alvo.un+=(parseInt(v.qtde)||1);
   });
   var max=Math.max.apply(null,meses.map(function(x){return x.n;}).concat([1]));
   var melhor=meses.reduce(function(a,b){return b.n>a.n?b:a;},meses[0]);
   el.innerHTML='<div style="display:flex;align-items:flex-end;gap:10px;min-width:560px;padding:6px 4px 0">'
     +meses.map(function(x){
       var h=x.n?Math.max(8,Math.round(x.n/max*130)):3, best=(x.n>0&&x.n===melhor.n&&x===melhor);
-      var tip=MES[x.m]+'/'+String(x.y).slice(2)+': '+x.n+' venda'+(x.n===1?'':'s')+' · '+x.un+' un. · VGV '+vgvCurto(x.vgv);
+      var tip=MES[x.m]+'/'+String(x.y).slice(2)+': '+x.n+' venda'+(x.n===1?'':'s')+' · '+x.un+' un. · VGV quitado '+vgvCurto(x.vgv);
       return '<div style="flex:1;min-width:38px;text-align:center" title="'+tip+'">'
         +'<div style="font-size:12px;font-weight:600;height:16px;color:'+(x.n?'var(--text)':'var(--muted)')+'">'+(x.n||'')+'</div>'
         +'<div style="height:130px;display:flex;align-items:flex-end;justify-content:center"><div style="width:70%;height:'+h+'px;border-radius:6px 6px 2px 2px;background:'+(x.n?(best?'var(--accent)':'#7fb89f'):'var(--border)')+'"></div></div>'
         +'<div style="font-size:11px;margin-top:6px;font-weight:'+(best?'700':'500')+'">'+MES[x.m]+'/'+String(x.y).slice(2)+'</div>'
-        +'<div style="font-size:10px;color:var(--muted);height:13px">'+(x.n?vgvCurto(x.vgv):'')+'</div>'
+        +'<div style="font-size:10px;color:var(--muted);height:13px">'+(x.vgv?vgvCurto(x.vgv):'')+'</div>'
         +'</div>';
     }).join('')+'</div>';
   var sub=document.getElementById('vd-chart-sub');
@@ -6204,7 +6219,7 @@ function mostrarResumoAbertura(){
   var body=document.getElementById('resumo-body'); if(!body) return;
   // Última venda (Controle de Vendas)
   var ult=null;
-  (vendasItems||[]).forEach(function(v){ var d=vendaParseData(v.data); if(d&&d<=new Date()&&(!ult||d>ult.d)) ult={d:d,v:v}; });
+  (vendasItems||[]).forEach(function(v){ if(vendaStatus(v)==='distrato') return; var d=vendaParseData(v.data); if(d&&d<=new Date()&&(!ult||d>ult.d)) ult={d:d,v:v}; });
   // Último lead que entrou (data de criação no CRM)
   var ul=null;
   leads.forEach(function(l){ if(!l.created_at) return; var d=new Date(l.created_at); if(isNaN(d)||d>new Date()) return; if(!ul||d>ul.d) ul={d:d,l:l}; });
@@ -6258,33 +6273,56 @@ function renderVendas() {
   var tbody = document.getElementById('vendas-body');
   if (!tbody) return;
   var now = new Date();
+  var noPeriodo = function(d) {
+    if (vendasFilter === 'todos') return true;
+    if (!d) return false;
+    if (vendasFilter === 'mes') return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
+    if (vendasFilter === 'semana') return (now-d) <= 7*86400000 && d <= now;
+    return true;
+  };
+  // Lista: vendas feitas no período + vendas cuja entrada foi quitada no período
   var lista = vendasItems.filter(function(v) {
     if (vendasFilter === 'todos') return true;
-    if (!v.data) return false;
-    var parts = v.data.split('/');
-    var d;
-    if (parts.length === 3) d = new Date(parts[2]+'-'+parts[1]+'-'+parts[0]);
-    else d = new Date(v.data);
-    if (vendasFilter === 'mes') return d.getMonth()===now.getMonth() && d.getFullYear()===now.getFullYear();
-    if (vendasFilter === 'semana') return (now-d) <= 7*86400000;
-    return true;
+    return noPeriodo(vendaParseData(v.data)) || noPeriodo(vendaDataQuitacao(v));
   });
+  // Vendas que contam no período (pela data da venda, sem distrato)
+  var vendidas = vendasItems.filter(function(v){ return vendaStatus(v)!=='distrato' && noPeriodo(vendaParseData(v.data)); });
 
   // Metrics
-  var vgvTotal = lista.reduce(function(s,v){ return s+vendaParseValor(v.vgv); }, 0);
-  var unidades = lista.reduce(function(s,v){ return s+(parseInt(v.qtde)||1); }, 0);
-  var ticket = lista.length ? vgvTotal/lista.length : 0;
-  var parceiros = lista.filter(function(v){return (v.parceiro||'').toUpperCase()==='SIM';}).length;
+  var vgvTotal = vendasItems.reduce(function(s,v){ return noPeriodo(vendaDataQuitacao(v)) ? s+vendaParseValor(v.vgv) : s; }, 0);
+  var abertas = vendasItems.filter(function(v){ return vendaStatus(v)==='aguardando'; });
+  var aReceber = abertas.reduce(function(s,v){ return s+vendaParseValor(v.vgv); }, 0);
+  var atrasadas = abertas.filter(function(v){ var d=vendaParseData(v.entrada_prevista); return d && d < new Date(now.getFullYear(),now.getMonth(),now.getDate()); }).length;
+  var unidades = vendidas.reduce(function(s,v){ return s+(parseInt(v.qtde)||1); }, 0);
+  var vgvVendido = vendidas.reduce(function(s,v){ return s+vendaParseValor(v.vgv); }, 0);
+  var ticket = vendidas.length ? vgvVendido/vendidas.length : 0;
+  var parceiros = vendidas.filter(function(v){return (v.parceiro||'').toUpperCase()==='SIM';}).length;
 
   var fmt = function(v) { return v >= 1000000 ? 'R$ ' + (Math.round(v/100000)/10).toLocaleString('pt-BR') + 'M' : 'R$ ' + Math.round(v).toLocaleString('pt-BR'); };
   var el1=document.getElementById('vd-vgv'); if(el1) el1.textContent=fmt(vgvTotal);
+  var el5=document.getElementById('vd-areceber'); if(el5) el5.textContent=fmt(aReceber);
+  var el6=document.getElementById('vd-areceber-sub'); if(el6) el6.textContent=abertas.length+' entrada'+(abertas.length===1?'':'s')+' em aberto'+(atrasadas?' · '+atrasadas+' atrasada'+(atrasadas===1?'':'s'):'');
   var el2=document.getElementById('vd-unidades'); if(el2) el2.textContent=unidades;
   var el3=document.getElementById('vd-ticket'); if(el3) el3.textContent=fmt(ticket);
   var el4=document.getElementById('vd-parceiro'); if(el4) el4.textContent=parceiros;
 
-  if (!lista.length) { tbody.innerHTML='<tr><td colspan="11" style="text-align:center;padding:30px;color:var(--muted)">Nenhuma venda encontrada</td></tr>'; return; }
+  var fd = function(x){ var d=vendaParseData(x); return d ? d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'2-digit'}) : '—'; };
+  var celEntrada = function(v) {
+    var st = vendaStatus(v);
+    if (st === 'distrato') return '<span class="pill pill-desistiu">Distrato</span>';
+    if (st === 'aguardando') {
+      var d = vendaParseData(v.entrada_prevista);
+      var atr = d && d < new Date(now.getFullYear(),now.getMonth(),now.getDate());
+      return '<span class="pill pill-atendimento"'+(atr?' style="background:rgba(231,76,60,.12);color:#c0392b"':'')+'>'+(atr?'Atrasada · ':'Aguarda · ')+(d?fd(v.entrada_prevista):'sem data')+'</span>'
+        + (v.id ? ' <button class="btn btn-xs" style="margin-left:4px" title="Marcar entrada como quitada hoje" onclick="marcarEntradaQuitada('+JSON.stringify(v.id)+')"><i class="ti ti-check"></i>Quitar</button>' : '');
+    }
+    return '<span class="pill pill-jacomprou">Quitada'+(v.entrada_quitada_em?' · '+fd(v.entrada_quitada_em):'')+'</span>';
+  };
+
+  if (!lista.length) { tbody.innerHTML='<tr><td colspan="12" style="text-align:center;padding:30px;color:var(--muted)">Nenhuma venda encontrada</td></tr>'; return; }
   tbody.innerHTML = lista.map(function(v) {
-    return '<tr><td style="font-size:12px">' + (v.data||'—') + '</td>'
+    var dis = vendaStatus(v)==='distrato';
+    return '<tr'+(dis?' style="opacity:.55"':'')+'><td style="font-size:12px">' + (v.data||'—') + '</td>'
       + '<td><strong>' + (v.cliente||'—') + '</strong></td>'
       + '<td style="text-align:center">' + (v.qtde||1) + '</td>'
       + '<td style="font-size:12px">' + (v.tipo||'—') + '</td>'
@@ -6294,11 +6332,39 @@ function renderVendas() {
       + '<td style="font-size:12px">' + (v.agendador||'—') + '</td>'
       + '<td style="font-size:12px">' + (v.vendedor||'—') + '</td>'
       + '<td style="text-align:center"><span class="pill ' + ((v.parceiro||'').toUpperCase()==='SIM'?'pill-ativo':'pill-default') + '">' + (v.parceiro||'NÃO') + '</span></td>'
+      + '<td style="white-space:nowrap;font-size:12px">' + celEntrada(v) + '</td>'
       + '<td style="white-space:nowrap">'
       + (v.id ? '<button class="btn btn-xs" onclick="editVenda('+JSON.stringify(v.id)+')"><i class="ti ti-edit"></i></button>'
       + '<button class="btn btn-xs" style="margin-left:4px;color:var(--danger)" onclick="deleteVenda('+JSON.stringify(v.id)+')"><i class="ti ti-trash"></i></button>' : '')
       + '</td></tr>';
   }).join('');
+}
+
+// Converte datas antigas (dd/mm, dd/mm/aaaa) para o formato do campo de data
+function vdIsoData(x){ var d=vendaParseData(x); if(!d) return ''; return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function vdEntradaUI(){
+  var st=document.getElementById('vd-entrada-status').value;
+  document.getElementById('vd-wrap-prevista').style.display = st==='aguardando' ? '' : 'none';
+  document.getElementById('vd-wrap-quitada').style.display = st==='quitada' ? '' : 'none';
+}
+function vdSetEntrada(v){
+  document.getElementById('vd-entrada-status').value = vendaStatus(v);
+  document.getElementById('vd-entrada-prevista').value = vdIsoData(v.entrada_prevista);
+  document.getElementById('vd-entrada-quitada').value = vdIsoData(v.entrada_quitada_em);
+  vdEntradaUI();
+}
+function novaVenda() {
+  editVendaId = null;
+  document.getElementById('vd-modal-title').textContent = 'Registrar venda';
+  vdSetEntrada({});
+  openModal('new-venda');
+}
+async function marcarEntradaQuitada(id) {
+  if (!confirm('Marcar a entrada desta venda como quitada hoje? O VGV passa a contar neste mês.')) return;
+  var r = await sb.from('controle_vendas').update({entrada_status:'quitada', entrada_quitada_em:todayStr()}).eq('id', id);
+  if (r.error) { toast('Erro ao salvar: '+r.error.message); return; }
+  toast('✅ Entrada quitada!');
+  await loadVendas();
 }
 
 function editVenda(id) {
@@ -6316,6 +6382,7 @@ function editVenda(id) {
   document.getElementById('vd-agendador').value = v.agendador||'Sandryne';
   document.getElementById('vd-vendedor').value = v.vendedor||'Sandryne';
   document.getElementById('vd-parceiro2').value = v.parceiro||'NÃO';
+  vdSetEntrada(v);
   openModal('new-venda');
 }
 
@@ -6330,14 +6397,23 @@ async function saveVenda() {
     captador: document.getElementById('vd-captador').value,
     agendador: document.getElementById('vd-agendador').value,
     vendedor: document.getElementById('vd-vendedor').value,
-    parceiro: document.getElementById('vd-parceiro2').value
+    parceiro: document.getElementById('vd-parceiro2').value,
+    entrada_status: document.getElementById('vd-entrada-status').value,
+    entrada_prevista: document.getElementById('vd-entrada-prevista').value || null,
+    entrada_quitada_em: document.getElementById('vd-entrada-quitada').value || null
   };
   if (!item.cliente) { toast('Informe o cliente'); return; }
+  if (item.entrada_status === 'aguardando' && !item.entrada_prevista) { toast('Informe a data da última parcela da entrada'); return; }
+  if (item.entrada_status === 'quitada') { item.entrada_quitada_em = item.entrada_quitada_em || item.data || null; item.entrada_prevista = item.entrada_prevista || null; }
+  else { item.entrada_quitada_em = null; }
+  var res;
   if (editVendaId !== null) {
-    await sb.from('controle_vendas').update(item).eq('id', editVendaId);
+    res = await sb.from('controle_vendas').update(item).eq('id', editVendaId);
+    if (res.error) { toast('Erro ao salvar: '+res.error.message); return; }
     toast('✅ Venda atualizada!');
   } else {
-    await sb.from('controle_vendas').insert([item]);
+    res = await sb.from('controle_vendas').insert([item]);
+    if (res.error) { toast('Erro ao salvar: '+res.error.message); return; }
     toast('✅ Venda registrada! 🏆');
   }
   editVendaId = null;
