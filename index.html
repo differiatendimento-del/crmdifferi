@@ -268,8 +268,10 @@ textarea.fc{resize:vertical;min-height:60px}
   <nav class="nav">
     <div class="nav-lbl">Principal</div>
     <div class="nav-item active" onclick="showPanel('dashboard',this)"><i class="ti ti-dashboard"></i>Dashboard</div>
+    <div class="nav-item" onclick="showPanel('hoje',this)"><i class="ti ti-phone-call"></i>Quem chamar hoje<span class="nav-badge" id="badge-hoje" style="display:none">0</span></div>
     <div class="nav-item" onclick="showPanel('leads',this)"><i class="ti ti-users"></i>Leads<span class="nav-badge" id="badge-leads">0</span></div>
     <div class="nav-item" onclick="showPanel('arquivados',this)"><i class="ti ti-archive"></i>Arquivados<span class="nav-badge" id="badge-arquivados">0</span></div>
+    <div class="nav-item" id="nav-repetidos" onclick="showPanel('repetidos',this)"><i class="ti ti-copy"></i>Cadastros repetidos</div>
     <div class="nav-item" onclick="showPanel('telemarketing',this)"><i class="ti ti-phone-call"></i>Disparos de fechamento</div>
     <div class="nav-item" onclick="showPanel('recontato',this)"><i class="ti ti-phone-outgoing"></i>Programação de Recontato</div>
     <div class="nav-item" onclick="showPanel('cadencia',this)"><i class="ti ti-calendar-repeat"></i>Cadência Dia 01–05<span class="nav-badge" id="badge-cadencia" style="display:none">0</span></div>
@@ -476,6 +478,23 @@ textarea.fc{resize:vertical;min-height:60px}
     </div>
 
     <!-- RELATÓRIOS -->
+    <div class="panel" id="panel-hoje">
+      <div class="filters-bar" style="flex-wrap:wrap;gap:8px;margin-bottom:10px">
+        <select class="filter-sel" id="hoje-corretor" onchange="renderHoje()"><option value="">Todos</option></select>
+        <span style="font-size:13px" id="hoje-count"></span>
+      </div>
+      <div style="font-size:12px;color:var(--muted);margin:0 0 10px">Junta tudo o que está vencido pelas regras do funil: Qualificação 3 dias · Atendimento corretor 48h · Em negociação 2 dias · Para aquecer 15 dias · Repescagem pela cadência D1–D5 · data marcada à mão. Os mais atrasados ficam no topo. Ao registrar o contato, o lead sai da lista.</div>
+      <div class="card"><div id="hoje-list"></div></div>
+    </div>
+
+    <div class="panel" id="panel-repetidos">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <div style="font-size:12px;color:var(--muted)">Mesmo telefone em mais de um cadastro (compara DDD + últimos 8 dígitos). Já vem marcado o mais recente; troque quando discordar. Ao juntar, os históricos são unidos em ordem de data.</div>
+        <span class="pill" id="repetidos-count"></span>
+      </div>
+      <div id="repetidos-list"></div>
+    </div>
+
     <div class="panel" id="panel-relatorios">
       <div class="three-col" id="conv-cards"></div>
       <div class="two-col">
@@ -483,6 +502,7 @@ textarea.fc{resize:vertical;min-height:60px}
         <div class="card"><div class="sec-hdr"><div class="sec-title">Propostas ativas</div></div><div id="propostas-list"></div></div>
       </div>
       <div class="card"><div class="sec-hdr"><div class="sec-title">Desempenho por corretor</div></div><div id="conv-corretor"></div></div>
+      <div id="rel-extra"></div>
     </div>
 
     <!-- IMÓVEIS -->
@@ -1410,29 +1430,13 @@ textarea.fc{resize:vertical;min-height:60px}
       </div>
       <div class="form-row">
         <div><label class="lbl">Anúncio</label>
-          <input class="fc" id="f-empr" placeholder="De qual anúncio ele veio?" autocomplete="off">
+          <select class="fc anuncio-sel" id="f-empr"><option value="">Selecione o anúncio...</option></select>
         </div>
         <div><label class="lbl">Corretor responsável</label>
           <select class="fc" id="f-corretor"><option>Sandryne</option><option>Diogo</option><option>Fernanda</option><option>Renata</option></select>
         </div>
       </div>
-      <div class="fld">
-        <label class="lbl" style="display:flex;align-items:center;gap:6px">Empreendimentos enviados<button type="button" class="btn btn-xs" onclick="addNovoAnuncioEnviado()" title="Adicionar outro empreendimento à lista"><i class="ti ti-plus"></i></button></label>
-        <div id="empr-env-wrap" style="display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)">
-          <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" value="HOGAR 120" style="accent-color:var(--accent)"> HOGAR 120</label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" value="MAVIE" style="accent-color:var(--accent)"> MAVIE</label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" value="FLOREZZA" style="accent-color:var(--accent)"> FLOREZZA</label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" value="FLAT CB" style="accent-color:var(--accent)"> FLAT CB</label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" value="GRAN GARDEM" style="accent-color:var(--accent)"> GRAN GARDEM</label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" value="BREEZE" style="accent-color:var(--accent)"> BREEZE</label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" value="SETAI MIRAJ" style="accent-color:var(--accent)"> SETAI MIRAJ</label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" value="BLANC" style="accent-color:var(--accent)"> BLANC</label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" value="NAUT" style="accent-color:var(--accent)"> NAUT</label>
-          <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer"><input type="checkbox" value="Mio Formosa" style="accent-color:var(--accent)"> Mio Formosa</label>
-        </div>
-      </div>
       <div class="fld"><label class="lbl">Observações</label><textarea class="fc" id="f-obs" placeholder="Preferências, bairros, notas..."></textarea></div>
-      <div class="fld"><label class="lbl">Primeiro contato</label><textarea class="fc" id="f-hist" placeholder="Ex: Entrou pelo anúncio do Hogar 120..."></textarea></div>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('new-lead')">Cancelar</button>
@@ -1496,6 +1500,10 @@ textarea.fc{resize:vertical;min-height:60px}
       <div class="form-row">
         <div><label class="lbl">Anúncio</label><input class="fc" id="ag-imovel" placeholder="Empreendimento"></div>
         <div><label class="lbl">Tipo</label><select class="fc" id="ag-tipo"><option>Visita</option><option>Apresentação</option><option>Reunião</option><option>Assinatura</option><option>Follow-up</option></select></div>
+      </div>
+      <div class="form-row">
+        <div><label class="lbl">Corretor</label><select class="fc" id="ag-corretor"></select></div>
+        <div style="font-size:11px;color:var(--muted);align-self:end" id="ag-lead-info"></div>
       </div>
       <div class="fld"><label class="lbl">Observação</label><input class="fc" id="ag-obs" placeholder="Ex: Cliente vem com o marido..."></div>
     </div>
@@ -1835,8 +1843,11 @@ textarea.fc{resize:vertical;min-height:60px}
   <div class="modal" style="max-width:540px">
     <div class="modal-hdr"><div class="modal-title" id="vd-modal-title">Registrar venda</div><button class="modal-close" onclick="closeModal('new-venda')"><i class="ti ti-x"></i></button></div>
     <div class="modal-body">
+      <div class="fld"><label class="lbl">Lead que comprou <span style="color:var(--danger)">*</span></label>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px"><div id="vd-lead-label" style="flex:1;font-size:13px"></div><button type="button" class="btn btn-xs" onclick="vdEscolherLead()"><i class="ti ti-search"></i>Escolher lead</button></div>
+      </div>
       <div class="form-row">
-        <div><label class="lbl">Data</label><input class="fc" id="vd-data" type="date"></div>
+        <div><label class="lbl">Data da venda <span style="color:var(--danger)">*</span></label><input class="fc" id="vd-data" type="date"></div>
         <div><label class="lbl">Cliente</label><input class="fc" id="vd-cliente" placeholder="Nome do cliente"></div>
       </div>
       <div class="form-row">
@@ -2594,6 +2605,14 @@ function getTmp(l) {
   if((l.status||'').toUpperCase()==='EM NEGOCIAÇÃO')score+=20;
   score=Math.max(0,Math.min(100,score));
   var cls=score>=70?'hot':score>=40?'warm':'cold';
+  // Data manual de próximo contato ("cliente pediu para ligar dia 15"): vale acima das regras da etiqueta.
+  if(l.proximo_contato){
+    var dpc=diasParaContato(l);
+    if(dpc!==null){
+      if(dpc>0) return {score:score,cls:cls,days:days,semRet:semRet,encerrado:false,limite:999,atrasado:false,agendado:true,diasAg:dpc};
+      return {score:score,cls:cls,days:days,semRet:semRet,encerrado:false,limite:0,atrasado:true,agendado:true,diasAg:dpc};
+    }
+  }
   // Após o Recontato 3 (R3) o prazo é de 7 dias (depois entra no D1 da cadência); nos demais, 3 dias.
   // Lead importado do Waseller ainda em Em qualificação (ninguém atendeu): não conta como "sem atendimento".
   if((l.origem||'').toUpperCase()==='WASELLER' && (l.status||'').toUpperCase()==='EM QUALIFICAÇÃO' && !(l.cadencia_inicio)){
@@ -2607,6 +2626,8 @@ function getTmp(l) {
   var r3=(last.cod||'')==='R3';
   // Atendimento corretor: a cada 48h o corretor precisa direcionar o lead para outra etiqueta.
   if(et==='ATENDIMENTO CORRETOR') return {score:score,cls:cls,days:days,semRet:semRet,encerrado:false,limite:2,atrasado:days>=2,r3:false,ac:true};
+  // Em negociação: contato a cada 2 dias.
+  if(et==='EM NEGOCIAÇÃO') return {score:score,cls:cls,days:days,semRet:semRet,encerrado:false,limite:2,atrasado:days>=2,r3:false,neg:true};
   // Para aquecer: alerta a cada 15 dias.
   if(et==='PARA AQUECER') return {score:score,cls:cls,days:days,semRet:semRet,encerrado:false,limite:15,atrasado:days>=15,r3:false,pa:true};
   var limite=r3?7:3;
@@ -2616,6 +2637,11 @@ function getTmp(l) {
 function timerHtml(l) {
   var t=getTmp(l);
   if (t.encerrado) return '<span class="follow-timer" style="background:rgba(100,116,139,.12);color:#64748b"><i class="ti ti-archive-off" style="font-size:10px"></i>Encerrado</span>';
+  if(t.agendado){
+    var dtAg=(l.proximo_contato||'').split('-').reverse().join('/');
+    if(t.diasAg>0) return '<span class="follow-timer ok" title="Próximo contato marcado à mão"><i class="ti ti-calendar-time" style="font-size:10px"></i>Ligar '+dtAg+'</span>';
+    return '<span class="follow-timer danger" title="Próximo contato marcado à mão"><i class="ti ti-calendar-time" style="font-size:10px"></i>'+(t.diasAg===0?'Ligar hoje':'Era p/ '+dtAg)+'</span>';
+  }
   if(t.days===0) return '<span class="follow-timer ok"><i class="ti ti-check" style="font-size:10px"></i>Hoje</span>';
   if(t.waseller) return '<span class="follow-timer" style="background:rgba(100,116,139,.12);color:#64748b" title="Importado do Waseller — aguardando triagem"><i class="ti ti-inbox" style="font-size:10px"></i>Waseller</span>';
   if(t.cad){
@@ -2625,6 +2651,7 @@ function timerHtml(l) {
     return '<span class="follow-timer '+(venc?'danger':'ok')+'" title="Na cadência Dia 01–05"><i class="ti ti-calendar-event" style="font-size:10px"></i>'+txt+'</span>';
   }
   if(t.ac) return '<span class="follow-timer '+(t.atrasado?'danger':'ok')+'" title="Atendimento corretor — direcionar a cada 48h"><i class="ti ti-user-check" style="font-size:10px"></i>'+(t.atrasado?'48h+ · '+t.days+'d':t.days+'d/2')+'</span>';
+  if(t.neg) return '<span class="follow-timer '+(t.atrasado?'danger':'ok')+'" title="Em negociação — contato a cada 2 dias"><i class="ti ti-flame" style="font-size:10px"></i>'+(t.atrasado?'2d+ · '+t.days+'d':t.days+'d/2')+'</span>';
   if(t.pa) return '<span class="follow-timer '+(t.atrasado?'danger':'ok')+'" title="Para aquecer — contato a cada 15 dias"><i class="ti ti-flame" style="font-size:10px"></i>'+(t.atrasado?'15d+ · '+t.days+'d':t.days+'d/15')+'</span>';
   if(t.r3){
     if(t.days<7) return '<span class="follow-timer ok" title="Recontato 3 — aguardar 7 dias para o D1"><i class="ti ti-clock" style="font-size:10px"></i>R3 · '+t.days+'d/7</span>';
@@ -2692,7 +2719,7 @@ async function loadLeads(){
     // usa ultimo_contato_tipo/data pra manter o "+3 dias sem contato" funcionando.
     // O histórico completo de cada lead é buscado à parte quando ele é aberto (garantirHistoricoCompleto).
     // Leads "adormecidos" (arquivado=true) também ficam de fora — veja panel-arquivados.
-    var COLUNAS_LEADS = 'id,nome,telefone,interesse,empreendimento,valor,status,status_geral,origem,canal,observacoes,data_contato,data_venda,corretor,criado_por,propostas,empreendimentos_enviados,created_at,ultimo_contato_tipo,ultimo_contato_data,ultimo_contato_cod,fechamento,etapa_desde,proximo_contato,arquivado,cadencia_inicio,cadencia_etapa,acompanhamento,acompanhamento_por,acompanhamento_em,suporte,suporte_por,suporte_em,suporte_msg';
+    var COLUNAS_LEADS = 'id,nome,telefone,interesse,empreendimento,valor,status,status_geral,origem,canal,observacoes,data_contato,data_venda,corretor,criado_por,propostas,empreendimentos_enviados,created_at,ultimo_contato_tipo,ultimo_contato_data,ultimo_contato_cod,fechamento,etapa_desde,proximo_contato,arquivado,cadencia_inicio,cadencia_etapa,acompanhamento,acompanhamento_por,acompanhamento_em,suporte,suporte_por,suporte_em,suporte_msg,motivo_perda,motivo_perda_obs';
     var todos = await fetchAllRows('leads', 'created_at', false, COLUNAS_LEADS, function(q){
       return q.or('arquivado.eq.false,arquivado.is.null');
     });
@@ -2778,7 +2805,7 @@ function renderArquivados() {
 function checkDup(){
   var tel=document.getElementById('f-tel').value.replace(/\D/g,'');
   if(tel.length<8){document.getElementById('dup-alert').style.display='none';return;}
-  var found=leads.find(function(l){return (l.telefone||'').replace(/\D/g,'').includes(tel);});
+  var found=leads.find(function(l){return telMesmo(l.telefone,tel);});
   if(found){document.getElementById('dup-alert').style.display='block';document.getElementById('dup-nome').textContent=found.nome+' ('+found.status+')';}
   else document.getElementById('dup-alert').style.display='none';
 }
@@ -2794,19 +2821,32 @@ async function saveLead(andWA){
   if(!perfil){toast('Selecione o perfil');return;}
   if(!faixa){toast('Selecione a faixa de valor');return;}
   if(!etiq){toast('Selecione a etiqueta');return;}
-  var enviados=Array.from(document.querySelectorAll('#empr-env-wrap input:checked')).map(function(x){return x.value;}).join(', ');
-  var histTxt=document.getElementById('f-hist').value.trim();
-  var primeiroItem = {tipo:'env',texto:histTxt||'Lead cadastrado no CRM',data:nowStr(),autor:currentUser.nome};
+  // Telefone repetido: bloqueia e mostra o lead que já existe (com "Reabrir este lead").
+  var existente=await buscarLeadPorTelefone(tel);
+  if(existente){ mostrarLeadExistente(existente,'novo cadastro de '+(document.getElementById('f-origem').value||'')); return; }
+  // Nome igual: só avisa (pode ser outra pessoa).
+  var mesmoNome=leads.find(function(l){return (l.nome||'').trim().toLowerCase()===nome.toLowerCase();});
+  if(mesmoNome && !confirm('Já existe um lead com o nome "'+mesmoNome.nome+'" ('+(mesmoNome.telefone||'sem telefone')+', '+(mesmoNome.status||'')+').\n\nSe for outra pessoa, clique em OK para cadastrar. Se for o mesmo cliente, clique em Cancelar e abra o cadastro dele.')) return;
+  tel=telNormalizar(tel);
+  var extrasEtapa=await exigenciasDeEtapa(null, etiq, null);
+  if(extrasEtapa===null) return;
+  if(extrasEtapa._redirect){ etiq=extrasEtapa._redirect; extrasEtapa={}; }
+  var enviados='';
+  var primeiroItem = {tipo:'env',texto:'Lead cadastrado no CRM',data:nowStr(),autor:currentUser.nome};
   var hist=[primeiroItem];
+  if(extrasEtapa._hist) hist.push(extrasEtapa._hist);
   var lead={nome:nome,telefone:tel,interesse:perfil,empreendimento:document.getElementById('f-empr').value.trim(),origem:document.getElementById('f-origem').value,canal:document.getElementById('f-canal')?document.getElementById('f-canal').value.trim():'',status:etiq,status_geral:document.getElementById('f-sg').value,valor:faixa,corretor:document.getElementById('f-corretor').value,observacoes:document.getElementById('f-obs').value.trim(),data_contato:document.getElementById('f-data-contato').value,historico:JSON.stringify(hist),ultimo_contato_tipo:primeiroItem.tipo,ultimo_contato_data:primeiroItem.data, ultimo_contato_cod:primeiroItem.cod||null,criado_por:currentUser.nome,propostas:'[]',empreendimentos_enviados:enviados};
-  var r=await sb.from('leads').insert([lead]);
+  if(extrasEtapa.motivo_perda){ lead.motivo_perda=extrasEtapa.motivo_perda; lead.motivo_perda_obs=extrasEtapa.motivo_perda_obs; }
+  if(extrasEtapa.data_venda){ lead.data_venda=extrasEtapa.data_venda; lead.fechamento='VENDIDO'; }
+  harmonizarSG(lead);
+  var r=await sb.from('leads').insert([lead]).select('id').single();
   if(r.error){toast('Erro: '+r.error.message);return;}
   toast('Lead salvo!');
+  if(extrasEtapa._abrirVenda){ lead.id=r.data.id; setTimeout(function(){ abrirVendaDoLead(lead); },400); }
   historicosCache = null;
   closeModal('new-lead');
-  ['f-nome','f-tel','f-obs','f-hist'].forEach(function(id){document.getElementById(id).value='';});
+  ['f-nome','f-tel','f-obs'].forEach(function(id){document.getElementById(id).value='';});
   document.getElementById('f-empr').value='';
-  document.querySelectorAll('#empr-env-wrap input').forEach(function(cb){cb.checked=false;});
   document.getElementById('dup-alert').style.display='none';
   await loadLeads();renderDash();renderKanban();renderRel();renderEquipe();renderRecontato();renderFantasmas();
   var motivoEnvioNovo = (typeof motivoParaTelemarketing === 'function') ? motivoParaTelemarketing(etiq, '', document.getElementById('f-sg').value, '') : null;
@@ -3089,7 +3129,9 @@ function renderTab(l,tab){
       +(l.data_venda?'<div><div class="lbl">Data da venda</div><div style="font-weight:600;color:var(--accent)">'+dVenda+'</div></div>':'')
       +'</div>'
       +(l.empreendimentos_enviados?'<div style="background:var(--surface);padding:9px;border-radius:var(--radius);border:1px solid var(--border);font-size:12px;margin-bottom:12px"><strong>Enviados:</strong> '+l.empreendimentos_enviados+'</div>':'')
+      +(l.motivo_perda?'<div style="background:rgba(192,57,43,.07);padding:9px;border-radius:var(--radius);border:1px solid rgba(192,57,43,.3);font-size:13px;margin-bottom:12px"><strong>Motivo ('+escHtml(l.status||'')+'):</strong> '+escHtml(l.motivo_perda)+' <span class="tag">'+classeMotivo(l.motivo_perda)+'</span>'+(l.motivo_perda_obs?'<div style="margin-top:4px;color:var(--muted)">'+escHtml(l.motivo_perda_obs)+'</div>':'')+'</div>':'')
       +(l.observacoes?'<div style="background:var(--surface);padding:9px;border-radius:var(--radius);border:1px solid var(--border);font-size:13px;margin-bottom:12px"><strong>Obs:</strong> '+l.observacoes+'</div>':'')
+      +(!isEncerrado(l)?'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--surface);padding:9px;border-radius:var(--radius);border:1px solid var(--border);font-size:13px;margin-bottom:12px"><strong>Próximo contato:</strong> '+(l.proximo_contato?l.proximo_contato.split('-').reverse().join('/'):'pelas regras da etiqueta')+'<button class="btn btn-xs" onclick="marcarProximoContato('+JSON.stringify(l.id)+')"><i class="ti ti-calendar-time"></i>Marcar data</button><button class="btn btn-xs" onclick="closeModal(\'detail\');agendarVisitaLead('+JSON.stringify(l.id)+')"><i class="ti ti-home"></i>Agendar visita</button></div>':'')
       +'<div style="background:var(--surface);border-radius:var(--radius);padding:11px;border:1px solid var(--border);margin-bottom:12px">'
       +'<div class="lbl" style="margin-bottom:7px">Temperatura</div>'
       +'<div style="display:flex;align-items:center;gap:10px">'
@@ -3210,7 +3252,7 @@ function renderTab(l,tab){
       +'<div class="form-row"><div><label class="lbl">Origem</label><input class="fc" id="e-origem" list="lista-origens" value="'+(l.origem||'')+'"></div>'
       +'<div><label class="lbl">Canal de contato</label><input class="fc" id="e-canal" list="lista-canais" value="'+(l.canal||'')+'"></div></div>'
       +'<div><label class="lbl">Data contato inicial</label><input class="fc" id="e-data-contato" type="date" value="'+(l.data_contato||'')+'"></div></div>'
-      +'<div class="form-row"><div><label class="lbl">Anúncio</label><input class="fc" id="e-empr" autocomplete="off" value="'+escHtml(l.empreendimento||'')+'" placeholder="De qual anúncio ele veio?"></div>'
+      +'<div class="form-row"><div><label class="lbl">Anúncio</label><select class="fc anuncio-sel" id="e-empr">'+opcoesAnuncio(l.empreendimento||'')+'</select></div>'
       +'<div><label class="lbl">Corretor</label><select class="fc" id="e-corretor">'+getAllEquipe().map(function(u){return '<option'+(l.corretor===u.nome?' selected':'')+'>'+u.nome+'</option>';}).join('')+'</select></div></div>'
       +'<div class="form-row"><div><label class="lbl">Data da venda</label><input class="fc" id="e-data-venda" type="date" value="'+(l.data_venda||'')+'"></div></div>'
       +'<div class="fld"><label class="lbl">Observações</label><textarea class="fc" id="e-obs">'+escHtml(l.observacoes||'')+'</textarea></div>'
@@ -3458,7 +3500,11 @@ async function addHist(id){
   toast('✅ Atendimento registrado!');
   historicosCache = null;
   l.historico=(Array.isArray(l.historico)?l.historico:[]).concat([novoItem]);
-  atualizarLeadLocal(id, ehRecente?{ultimo_contato_tipo:novoItem.tipo, ultimo_contato_data:novoItem.data, ultimo_contato_cod:novoItem.cod||null}:{});
+  var patchHist=ehRecente?{ultimo_contato_tipo:novoItem.tipo, ultimo_contato_data:novoItem.data, ultimo_contato_cod:novoItem.cod||null}:{};
+  if(l.proximo_contato && l.proximo_contato<=ymdLocal(new Date()) && (l.status||'').toUpperCase()!=='DISPAROS DE FECHAMENTO'){
+    patchHist.proximo_contato=null; await sb.from('leads').update({proximo_contato:null}).eq('id',id);
+  }
+  atualizarLeadLocal(id, patchHist);
   // Códigos "Enviado D1..D5" do histórico alimentam a Cadência automaticamente.
   if(novoItem.cod==='TT' && l.cadencia_inicio){
     if(await cadSalvar(id,{cadencia_inicio:null,cadencia_etapa:0})){
@@ -3498,13 +3544,30 @@ async function saveEdit(id){
     data_contato:document.getElementById('e-data-contato').value||null,
     data_venda:document.getElementById('e-data-venda').value||null
   };
+  if(campos.telefone && !telMesmo(campos.telefone,l.telefone)){
+    var exTel=await buscarLeadPorTelefone(campos.telefone);
+    if(exTel && String(exTel.id)!==String(id)){ toast('⚠️ Esse telefone já é de outro lead: '+exTel.nome+' ('+exTel.status+'). Use a tela Cadastros repetidos para juntar.',6000); return; }
+  }
+  if(campos.telefone) campos.telefone=telNormalizar(campos.telefone);
+  var extrasEtapa=await exigenciasDeEtapa(l, campos.status, campos.data_venda);
+  if(extrasEtapa===null) return;
+  if(extrasEtapa._redirect){ campos.status=extrasEtapa._redirect; campos.status_geral='ATIVO'; extrasEtapa={}; }
+  if(extrasEtapa.motivo_perda){ campos.motivo_perda=extrasEtapa.motivo_perda; campos.motivo_perda_obs=extrasEtapa.motivo_perda_obs; }
+  if(extrasEtapa.data_venda) campos.data_venda=extrasEtapa.data_venda;
+  var stNovo=(campos.status||'').toUpperCase();
+  if(stNovo!=='PERDIDO' && stNovo!=='DESISTIU' && (l.motivo_perda)){ campos.motivo_perda=null; campos.motivo_perda_obs=null; }
   if((campos.status||'').toUpperCase()==='FECHADO' && !campos.fechamento) campos.fechamento='VENDIDO';
   harmonizarSG(campos);
   if(campos.status!==l.status && (campos.status||'').toUpperCase()!=='REPESCAGEM'){ campos.cadencia_inicio=null; campos.cadencia_etapa=0; }
   var r=await sb.from('leads').update(campos).eq('id',id);
   if(r.error){toast('Erro: '+r.error.message);return;}
   toast('Atualizado!');
+  if(extrasEtapa._hist){
+    await sb.rpc('historico_append',{p_id:id,p_item:extrasEtapa._hist,p_tipo:extrasEtapa._hist.tipo,p_data:extrasEtapa._hist.data});
+    historicosCache=null; l.historico=(Array.isArray(l.historico)?l.historico:[]).concat([extrasEtapa._hist]);
+  }
   atualizarLeadLocal(id, campos);
+  if(extrasEtapa._abrirVenda) setTimeout(function(){ abrirVendaDoLead(l); },300);
   document.getElementById('d-nome').textContent=l.nome;renderTab(l,'dados');document.querySelectorAll('.tab-btn').forEach(function(b){b.classList.remove('active');});document.querySelectorAll('.tab-btn')[0].classList.add('active');
 }
 
@@ -3514,6 +3577,7 @@ async function saveProposta(id){
   var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
   var resultado=document.getElementById('pro-resultado').value;
   var dataVenda=document.getElementById('pro-data-venda').value;
+  if(resultado==='Aceita' && !dataVenda){ dataVenda=await pedirDataVenda(l); if(!dataVenda) return; }
   var novaProposta={valor:valor,validade:document.getElementById('pro-validade').value,resultado:resultado,obs:document.getElementById('pro-obs').value.trim(),data:nowStr(),autor:currentUser.nome};
   var rp = await sb.rpc('propostas_append', {p_id:id, p_item:novaProposta});
   if(rp.error){toast('Erro: '+rp.error.message);return;}
@@ -3532,6 +3596,7 @@ async function saveProposta(id){
   l.historico=(Array.isArray(l.historico)?l.historico:[]).concat([novoItem]);
   atualizarLeadLocal(id, patch);
   renderTab(l,'proposta');
+  if(resultado==='Aceita') setTimeout(function(){ abrirVendaDoLead(l); },300);
 }
 
 // KANBAN
@@ -3588,7 +3653,7 @@ function irParaLeads(cfg){
   dashFiltro=cfg.fn?{fn:cfg.fn,label:cfg.label||'Filtro do dashboard'}:null;
   atualizarChipDash();
   _dashNav=true;
-  showPanel('leads',document.querySelectorAll('.nav-item')[1]);
+  showPanel('leads',document.querySelector('.nav-item[onclick^="showPanel(\'leads\'"]'));
   _dashNav=false;
   filterLeads();
 }
@@ -3781,11 +3846,15 @@ async function loadAgs(){
   if(hoje>0){badge.textContent=hoje;badge.style.display='';}else badge.style.display='none';
 }
 function setAgF(f,el){agFilter=f;document.querySelectorAll('[onclick^="setAgF"]').forEach(function(b){b.classList.remove('on');});el.classList.add('on');renderAg();}
-function agAutoFill(){var nome=document.getElementById('ag-cliente').value;var l=leads.find(function(x){return x.nome===nome;});if(l){document.getElementById('ag-tel').value=l.telefone||'';document.getElementById('ag-imovel').value=l.empreendimento||'';}}
+function agAutoFill(){var nome=document.getElementById('ag-cliente').value;var l=leads.find(function(x){return x.nome===nome;});agLeadId=l?l.id:null;agInfoLead();if(l){document.getElementById('ag-tel').value=l.telefone||'';document.getElementById('ag-imovel').value=l.empreendimento||'';var c=document.getElementById('ag-corretor');if(c&&l.corretor)c.value=l.corretor;}}
+function agInfoLead(){var i=document.getElementById('ag-lead-info');if(!i)return;var l=agLeadId?leads.find(function(x){return String(x.id)===String(agLeadId);}):null;i.innerHTML=l?'<i class="ti ti-link"></i> Ligado ao lead '+escHtml(l.nome):'Sem lead ligado (escolha o cliente na lista)';}
+function agPreencherCorretores(v){var c=document.getElementById('ag-corretor');if(!c)return;c.innerHTML='<option value="">—</option>'+getAllEquipe().map(function(u){return '<option>'+escHtml(u.nome)+'</option>';}).join('');c.value=v||(currentUser?currentUser.nome:'');}
 function openAgModal(id){
   editAgId=id||null;
+  agLeadId=null; agPreencherCorretores('');
   if(id){
     var a=agendamentos.find(function(x){return x.id===id;});if(!a)return;
+    agLeadId=a.lead_id||null; agPreencherCorretores(a.corretor||'');
     document.getElementById('ag-title').textContent='Editar';
     document.getElementById('ag-cliente').value=a.cliente||'';document.getElementById('ag-tel').value=a.telefone||'';
     document.getElementById('ag-data').value=a.data||'';document.getElementById('ag-hora').value=a.hora||'10:00';
@@ -3796,13 +3865,22 @@ function openAgModal(id){
     ['ag-cliente','ag-tel','ag-imovel','ag-obs'].forEach(function(id){document.getElementById(id).value='';});
     document.getElementById('ag-data').value=todayStr();document.getElementById('ag-hora').value='10:00';document.getElementById('ag-tipo').value='Visita';
   }
+  agInfoLead();
   document.getElementById('modal-new-ag').style.display='flex';
 }
 async function saveAg(){
   var cliente=document.getElementById('ag-cliente').value.trim();var data=document.getElementById('ag-data').value;
   if(!cliente||!data){toast('Preencha cliente e data');return;}
-  var ag={cliente:cliente,telefone:document.getElementById('ag-tel').value.trim(),data:data,hora:document.getElementById('ag-hora').value,imovel:document.getElementById('ag-imovel').value.trim(),tipo:document.getElementById('ag-tipo').value,obs:document.getElementById('ag-obs').value.trim(),confirmado:false,criado_por:currentUser.nome};
-  if(editAgId)await sb.from('agendamentos').update(ag).eq('id',editAgId);else await sb.from('agendamentos').insert([ag]);
+  var ag={cliente:cliente,telefone:document.getElementById('ag-tel').value.trim(),data:data,hora:document.getElementById('ag-hora').value,imovel:document.getElementById('ag-imovel').value.trim(),tipo:document.getElementById('ag-tipo').value,obs:document.getElementById('ag-obs').value.trim(),confirmado:false,criado_por:currentUser.nome,lead_id:agLeadId||null,corretor:(document.getElementById('ag-corretor')||{}).value||null};
+  if(editAgId){ delete ag.criado_por; delete ag.confirmado; }
+  var rAg=editAgId?await sb.from('agendamentos').update(ag).eq('id',editAgId):await sb.from('agendamentos').insert([ag]);
+  if(rAg.error){toast('Erro: '+rAg.error.message);return;}
+  if(!editAgId && agLeadId){
+    var itAg={tipo:'age',cod:'VIS',texto:(ag.tipo==='Visita'?'VIS — Visita agendada':'AGEN — '+ag.tipo+' agendada')+' para '+data.split('-').reverse().join('/')+' às '+ag.hora+(ag.imovel?' — '+ag.imovel:'')+(ag.corretor?' · com '+ag.corretor:''),data:nowStr(),autor:currentUser.nome};
+    await sb.rpc('historico_append',{p_id:agLeadId,p_item:itAg,p_tipo:itAg.tipo,p_data:itAg.data});
+    historicosCache=null; var lAg=leads.find(function(x){return String(x.id)===String(agLeadId);});
+    if(lAg&&Array.isArray(lAg.historico)) lAg.historico=lAg.historico.concat([itAg]);
+  }
   toast(editAgId?'Atualizado!':'Salvo!');closeModal('new-ag');await loadAgs();
 }
 async function confirmarAg(id){var a=agendamentos.find(function(x){return x.id===id;});if(!a)return;await sb.from('agendamentos').update({confirmado:!a.confirmado}).eq('id',id);await loadAgs();}
@@ -3833,6 +3911,7 @@ function renderAg(){
             +'<div style="display:flex;gap:5px;flex-shrink:0">'
             +(a.telefone?'<button class="btn btn-wa btn-xs" onclick="openWA('+qa(a.telefone)+','+qa(a.cliente)+','+qa(a.imovel)+')"><i class="ti ti-brand-whatsapp"></i></button>':'')
             +'<button class="btn btn-xs '+(a.confirmado?'':'btn-primary')+'" onclick="confirmarAg('+a.id+')"><i class="ti ti-'+(a.confirmado?'x':'check')+'"></i></button>'
+            +((a.tipo==='Visita'&&a.data<=hStr)?(a.resultado?'<span class="pill" title="Resultado da visita">'+a.resultado+'</span>':'<button class="btn btn-xs btn-primary" title="Resultado da visita" onclick="abrirResultadoVisita('+a.id+')"><i class="ti ti-clipboard-check"></i>Resultado</button>'):'')
             +'<button class="btn btn-xs" onclick="openAgModal('+a.id+')"><i class="ti ti-edit"></i></button>'
             +'<button class="btn btn-xs" onclick="deleteAg('+a.id+')" style="color:var(--danger)"><i class="ti ti-trash"></i></button>'
             +'</div></div>';
@@ -4126,7 +4205,7 @@ function renderImoveis(){
       +'<button class="btn btn-xs" onclick="filterByEmpr('+qa(im.nome)+')"><i class="ti ti-eye"></i>Ver</button></div>';
   }).join('')+'</div>';
 }
-function filterByEmpr(nome){document.getElementById('search-input').value=nome;filterLeads();showPanel('leads',document.querySelectorAll('.nav-item')[1]);}
+function filterByEmpr(nome){document.getElementById('search-input').value=nome;filterLeads();showPanel('leads',document.querySelector('.nav-item[onclick^="showPanel(\'leads\'"]'));}
 
 // ALERTAS
 function cadVN(){ try{return (typeof cadenciaVencidos==='function')?cadenciaVencidos().length:0;}catch(e){return 0;} }
@@ -4462,7 +4541,7 @@ async function marcarSelecionadosComoFantasma() {
       criado_por: currentUser.nome, propostas: '[]'
     };
   });
-  if (novosLeads.length) await sb.from('leads').insert(novosLeads);
+  for (var iNL = 0; iNL < novosLeads.length; iNL++) { await upsertLeadPorTelefone(novosLeads[iNL], 'Disparos de fechamento'); }
   await sb.from('telemarketing').delete().in('id', teleSelecionados);
   toast('👻 ' + selecionados.length + ' contato(s) marcados como Fantasma — recontato em ' + proximo.toLocaleDateString('pt-BR'));
   historicosCache = null;
@@ -4605,7 +4684,7 @@ async function registrarAtendimento() {
       ultimo_contato_tipo: itemHistFantasma.tipo, ultimo_contato_data:itemHistFantasma.data, ultimo_contato_cod:itemHistFantasma.cod||null,
       criado_por: currentUser.nome, propostas: '[]'
     };
-    await sb.from('leads').insert([leadFantasma]);
+    await upsertLeadPorTelefone(leadFantasma, 'Disparos de fechamento');
     await sb.from('telemarketing').delete().eq('id', currentTeleId);
     toast('👻 Marcado como Fantasma — recontato programado pra ' + proximo.toLocaleDateString('pt-BR'));
     historicosCache = null;
@@ -4624,23 +4703,18 @@ async function registrarAtendimento() {
       + ' | Faixa: ' + (q.faixa_valor||'—') + ' | Pagamento: ' + (q.pagamento||'—') + ' | Prazo: ' + (q.prazo||'—') + ' | Decisor: ' + (q.decisor||'—')
       + ' | Visita: ' + visita.data.split('-').reverse().join('/') + ' ' + visita.hora + ' — ' + (visita.imovel||'') + (obs ? ' | Obs: ' + obs : '');
     var itemHistVis = {tipo:'lig', texto: resumo, data:nowStr(), autor:currentUser.nome};
-    var jaLead = leads && leads.find ? leads.find(function(l){ return (l.telefone||'').replace(/\D/g,'') && (l.telefone||'').replace(/\D/g,'').slice(-8) === (t.telefone||'').replace(/\D/g,'').slice(-8); }) : null;
-    if (!jaLead) {
-      await sb.from('leads').insert([{
+    var leadIdVis = await upsertLeadPorTelefone({
         nome: upd.nome, telefone: t.telefone, interesse: upd.interesse,
         origem: 'TELEMARKETING', status: 'EM QUALIFICAÇÃO', status_geral: 'ATIVO',
         corretor: visita.corretor, valor: q.faixa_valor || null,
         historico: JSON.stringify([itemHistVis]),
         ultimo_contato_tipo: itemHistVis.tipo, ultimo_contato_data:itemHistVis.data, ultimo_contato_cod:itemHistVis.cod||null,
         criado_por: currentUser.nome, propostas: '[]'
-      }]);
-    } else {
-      toast('ℹ️ Esse telefone já existe em Leads (corretor: ' + (jaLead.corretor||'—') + '). Só o agendamento foi criado.', 5000);
-    }
+      }, 'visita agendada pela SDR');
     await sb.from('agendamentos').insert([{
       cliente: upd.nome, telefone: t.telefone, data: visita.data, hora: visita.hora,
       imovel: visita.imovel || upd.interesse, tipo: 'Visita', obs: 'Agendado pela SDR com ' + visita.corretor + '. ' + (obs||''),
-      confirmado: false, criado_por: currentUser.nome
+      confirmado: false, criado_por: currentUser.nome, lead_id: leadIdVis || null, corretor: visita.corretor || null
     }]);
     toast('🏠 Visita agendada e repassada para ' + visita.corretor + '!');
     historicosCache = null;
@@ -4661,8 +4735,8 @@ async function registrarAtendimento() {
       ultimo_contato_tipo: itemHistConv.tipo, ultimo_contato_data:itemHistConv.data, ultimo_contato_cod:itemHistConv.cod||null,
       criado_por: currentUser.nome, propostas: '[]'
     };
-    await sb.from('leads').insert([novoLead]);
-    toast('✅ Lead criado no CRM automaticamente!');
+    await upsertLeadPorTelefone(novoLead, 'convertido nos Disparos de fechamento');
+    toast('✅ Lead no CRM atualizado/criado automaticamente!');
     historicosCache = null;
     await loadLeads(); renderDash(); renderKanban();
   } else {
@@ -4676,8 +4750,10 @@ async function saveTele() {
   var nome = document.getElementById('tele-nome').value.trim();
   var tel = document.getElementById('tele-tel').value.trim();
   if (!nome || !tel) { toast('Preencha nome e telefone'); return; }
+  var ativoTele = leadAtivoComTelefone(tel);
+  if (ativoTele) { toast('⚠️ Esse telefone é de um lead ativo (' + ativoTele.nome + ', ' + ativoTele.status + '). Ele não entra na fila.', 6000); return; }
   await sb.from('telemarketing').insert([{
-    nome:nome, telefone:tel,
+    nome:nome, telefone:telNormalizar(tel),
     interesse: document.getElementById('tele-interesse').value,
     atendente: document.getElementById('tele-atendente').value,
     observacoes: document.getElementById('tele-obs').value.trim(),
@@ -4705,8 +4781,9 @@ async function importarCSV() {
     }
   });
   if (!contatos.length) { toast('Nenhum contato válido encontrado'); return; }
-  await sb.from('telemarketing').insert(contatos);
-  toast('✅ ' + contatos.length + ' contatos importados!');
+  var _filaF = filtrarContatosFila(contatos); contatos = _filaF.ok;
+  if (contatos.length) await sb.from('telemarketing').insert(contatos);
+  toast('✅ ' + contatos.length + ' contatos importados!' + (_filaF.ativos ? ' ' + _filaF.ativos + ' já são leads ativos e ficaram de fora.' : ''), 5000);
   closeModal('importar-tele');
   document.getElementById('import-csv').value = '';
   await loadTele();
@@ -6327,7 +6404,7 @@ function renderVendas() {
   tbody.innerHTML = lista.map(function(v) {
     var dis = vendaStatus(v)==='distrato';
     return '<tr'+(dis?' style="opacity:.55"':'')+'><td style="font-size:12px">' + (v.data||'—') + '</td>'
-      + '<td><strong>' + (v.cliente||'—') + '</strong></td>'
+      + '<td><strong>' + (v.cliente||'—') + '</strong>' + (v.id ? (v.lead_id ? ' <a href="#" title="Abrir o lead" onclick="event.preventDefault();openDetail('+JSON.stringify(v.lead_id)+')"><i class="ti ti-link"></i></a>' : ' <span class="pill pill-atendimento" style="cursor:pointer" title="Venda sem lead ligado — clique para ligar" onclick="editVenda('+JSON.stringify(v.id)+')">sem lead</span>') : '') + '</td>'
       + '<td style="text-align:center">' + (v.qtde||1) + '</td>'
       + '<td style="font-size:12px">' + (v.tipo||'—') + '</td>'
       + '<td style="font-size:12px;color:var(--accent);font-weight:600">' + (v.empr||'—') + '</td>'
@@ -6361,6 +6438,7 @@ function novaVenda() {
   editVendaId = null;
   document.getElementById('vd-modal-title').textContent = 'Registrar venda';
   vdSetEntrada({});
+  vdMostrarLead(null);
   openModal('new-venda');
 }
 async function marcarEntradaQuitada(id) {
@@ -6387,6 +6465,10 @@ function editVenda(id) {
   document.getElementById('vd-vendedor').value = v.vendedor||'Sandryne';
   document.getElementById('vd-parceiro2').value = v.parceiro||'NÃO';
   vdSetEntrada(v);
+  document.getElementById('vd-data').value = vdIsoData(v.data) || '';
+  var lv = v.lead_id ? leads.find(function(x){return String(x.id)===String(v.lead_id);}) : null;
+  if (v.lead_id && !lv) lv = {id:v.lead_id, nome:v.cliente, telefone:'(lead arquivado)'};
+  if (lv) vdMostrarLead(lv,false); else { var sug=vdSugerirLead(v.cliente); vdMostrarLead(sug,!!sug); }
   openModal('new-venda');
 }
 
@@ -6406,6 +6488,10 @@ async function saveVenda() {
     entrada_prevista: document.getElementById('vd-entrada-prevista').value || null,
     entrada_quitada_em: document.getElementById('vd-entrada-quitada').value || null
   };
+  if (!vdLeadId) { toast('Escolha o lead que comprou'); return; }
+  if (!item.data) { toast('Informe a data da venda'); return; }
+  item.lead_id = vdLeadId;
+  if (!item.cliente) { var lc=leads.find(function(x){return String(x.id)===String(vdLeadId);}); item.cliente = lc ? lc.nome : ''; }
   if (!item.cliente) { toast('Informe o cliente'); return; }
   if (item.entrada_status === 'aguardando' && !item.entrada_prevista) { toast('Informe a data da última parcela da entrada'); return; }
   if (item.entrada_status === 'quitada') { item.entrada_quitada_em = item.entrada_quitada_em || item.data || null; item.entrada_prevista = item.entrada_prevista || null; }
@@ -6419,6 +6505,18 @@ async function saveVenda() {
     res = await sb.from('controle_vendas').insert([item]);
     if (res.error) { toast('Erro ao salvar: '+res.error.message); return; }
     toast('✅ Venda registrada! 🏆');
+  }
+  // O lead ligado passa a Fechado, com a data da venda.
+  var lv2 = leads.find(function(x){return String(x.id)===String(vdLeadId);});
+  if (lv2 && ((lv2.status||'').toUpperCase()!=='FECHADO' || !lv2.data_venda)) {
+    var pv = {status:'FECHADO', status_geral:'INATIVO', fechamento:'VENDIDO', data_venda: lv2.data_venda || item.data, cadencia_inicio:null, cadencia_etapa:0};
+    var itv = {tipo:'ok', cod:'VENDA', texto:'VENDA — registrada no Controle de Vendas'+(item.empr?' ('+item.empr+')':'')+(item.vgv?' · '+item.vgv:''), data:nowStr(), autor:currentUser.nome};
+    await sb.rpc('historico_append',{p_id:lv2.id,p_item:itv,p_tipo:itv.tipo,p_data:itv.data});
+    pv.ultimo_contato_tipo=itv.tipo; pv.ultimo_contato_data=itv.data; pv.ultimo_contato_cod=itv.cod;
+    await sb.from('leads').update(pv).eq('id', lv2.id);
+    historicosCache=null; atualizarLeadLocal(lv2.id, pv);
+  } else if (!lv2) {
+    await sb.from('leads').update({status:'FECHADO', status_geral:'INATIVO', fechamento:'VENDIDO'}).eq('id', vdLeadId).neq('status','FECHADO');
   }
   editVendaId = null;
   document.getElementById('vd-modal-title').textContent = 'Registrar venda';
@@ -6858,24 +6956,25 @@ async function importarLeadsArquivo() {
   var corretorEscolhido = document.getElementById('il-corretor').value;
   var origem = document.getElementById('il-origem').value;
 
+  // Confere contra TODA a base (inclusive arquivados), por DDD + últimos 8 dígitos.
   var telefonesExistentes = {};
-  leads.forEach(function(l) {
-    var n = normalizarTelefone(l.telefone);
-    if (n) telefonesExistentes[n] = true;
-  });
+  var todosTel = await fetchAllRows('leads', 'created_at', false, 'id,telefone');
+  todosTel.forEach(function(l) { var k = telChave(l.telefone); if (k) (telefonesExistentes[k.fim] = telefonesExistentes[k.fim] || []).push(l.telefone); });
+  var jaExiste = function(tel) { var k = telChave(tel); if (!k) return false; return (telefonesExistentes[k.fim] || []).some(function(t){ return telMesmo(t, tel); }); };
 
   var novos = [], duplicadosBase = 0, duplicadosArquivo = 0, semTelefone = 0;
   var vistosNesteLote = {};
   parsedLeadContatos.forEach(function(ct) {
     var telNorm = normalizarTelefone(ct.telefone);
     if (!telNorm) { semTelefone++; return; }
-    if (telefonesExistentes[telNorm]) { duplicadosBase++; return; }
-    if (vistosNesteLote[telNorm]) { duplicadosArquivo++; return; }
-    vistosNesteLote[telNorm] = true;
+    if (jaExiste(ct.telefone)) { duplicadosBase++; return; }
+    var kLote = telChave(ct.telefone); kLote = kLote ? kLote.ddd + kLote.fim : telNorm;
+    if (vistosNesteLote[kLote]) { duplicadosArquivo++; return; }
+    vistosNesteLote[kLote] = true;
     var itemHistImport = {tipo:'ok', texto:'Importado em massa (' + origem + ')', data:nowStr(), autor: currentUser ? currentUser.nome : 'Sistema'};
     novos.push({
       nome: ct.nome || 'sem nome',
-      telefone: ct.telefone,
+      telefone: telNormalizar(ct.telefone),
       interesse: perfilDestino || ct.interesse || '',
       origem: origem,
       status: 'EM QUALIFICAÇÃO',
@@ -7105,8 +7204,9 @@ importarCSV = async function() {
   var btn = document.getElementById('btn-importar');
   if (btn) { btn.disabled=true; btn.innerHTML='<i class="ti ti-loader"></i>Importando...'; }
 
-  await sb.from('telemarketing').insert(contatos);
-  toast('✅ ' + contatos.length + ' contatos importados!');
+  var _filaF = filtrarContatosFila(contatos); contatos = _filaF.ok;
+  if (contatos.length) await sb.from('telemarketing').insert(contatos);
+  toast('✅ ' + contatos.length + ' contatos importados!' + (_filaF.ativos ? ' ' + _filaF.ativos + ' já são leads ativos e ficaram de fora.' : ''), 5000);
   closeModal('importar-tele');
   parsedContatos = [];
   document.getElementById('import-csv') && (document.getElementById('import-csv').value = '');
@@ -7962,7 +8062,7 @@ showPanel = function(id, el) {
    — Bloco 100% adicional. Nenhuma função/elemento existente foi
    removido ou alterado em seu comportamento original. ════════════ */
 
-var ALLOWED_PANELS_CORRETOR = ['leads','captacoes','agenda','script','catalogo','textos','recontato','cadencia','telemarketing','documentacao','fantasmas','visitascapt'];
+var ALLOWED_PANELS_CORRETOR = ['hoje','leads','captacoes','agenda','script','catalogo','textos','recontato','cadencia','telemarketing','documentacao','fantasmas','visitascapt'];
 var ALLOWED_PANELS_TELEMARKETING = ['leads','agenda','script','catalogo','textos','recontato','telemarketing','captacoes','visitascapt'];
 var ALLOWED_PANELS_CAPTADOR = ['visitascapt'];
 
@@ -8282,7 +8382,7 @@ async function doLoginCorretor() {
     document.getElementById('f-data-contato').value = todayStr();
     await initApp();
     applyRolePermissions();
-    var painelInicial = currentUser.tipo === 'captador' ? 'visitascapt' : 'leads';
+    var painelInicial = currentUser.tipo === 'captador' ? 'visitascapt' : currentUser.tipo === 'corretor' ? 'hoje' : 'leads';
     var navInicial = Array.prototype.find.call(document.querySelectorAll('.nav-item'), function(n){
       return (n.getAttribute('onclick')||'').indexOf("showPanel('" + painelInicial + "'") === 0;
     });
@@ -8649,6 +8749,731 @@ function updateCorretorSelects() {
 
   renderCorretorChips();
 }
+
+
+// ═══════════════════════════════════════════════════════════════════
+// ═══ MELHORIAS DE GESTÃO DOS LEADS (dez/2026) ═══
+// 1 Quem chamar hoje · 2 Motivo da perda · 3 Venda ligada ao lead
+// 4 Anúncios em lista · 5 Cadastros repetidos · 6 Fila só após D5
+// 7 Visitas ligadas ao lead + Proposta → Em negociação
+// ═══════════════════════════════════════════════════════════════════
+
+// ---------- utilidades ----------
+function mxEsc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function mxIsAdmin(){ return !currentUser || (currentUser.tipo!=='corretor' && currentUser.tipo!=='telemarketing' && currentUser.tipo!=='captador'); }
+function mxFmtData(iso){ return iso ? String(iso).slice(0,10).split('-').reverse().join('/') : '—'; }
+// Abre uma janelinha (modal) criada na hora. Devolve o elemento do corpo.
+function mxModal(id, titulo, corpo, rodape, largura){
+  var old=document.getElementById('mx-'+id); if(old) old.remove();
+  var ov=document.createElement('div');
+  ov.className='modal-overlay'; ov.id='mx-'+id; ov.style.zIndex='300';
+  ov.innerHTML='<div class="modal" style="max-width:'+(largura||480)+'px">'
+    +'<div class="modal-hdr"><div class="modal-title">'+titulo+'</div><button class="modal-close" data-mx-close="1"><i class="ti ti-x"></i></button></div>'
+    +'<div class="modal-body">'+corpo+'</div>'
+    +(rodape?'<div class="modal-footer">'+rodape+'</div>':'')+'</div>';
+  document.body.appendChild(ov);
+  return ov;
+}
+function mxSG(c){ harmonizarSG(c); var st=(c.status||'').toUpperCase(); if(st && ['FECHADO','PERDIDO','DESISTIU','DISPAROS DE FECHAMENTO'].indexOf(st)===-1) c.status_geral='ATIVO'; return c; }
+function mxFechar(id){ var el=document.getElementById('mx-'+id); if(el) el.remove(); }
+
+// ---------- 5. Telefone num formato só ----------
+// Guarda como 55 + DDD + número. Compara pelo DDD + últimos 8 dígitos (ignora +55 e o 9).
+function telDigitos(t){ var d=String(t||'').replace(/\D/g,''); if(d.length>=12 && d.indexOf('55')===0) d=d.slice(2); return d; }
+function telNormalizar(t){ var d=telDigitos(t); if(!d) return String(t||'').trim(); return d.length>=10 ? '55'+d : d; }
+function telChave(t){ var d=telDigitos(t); if(d.length<8) return null; return {ddd:d.length>=10?d.slice(0,2):'', fim:d.slice(-8)}; }
+function telMesmo(a,b){ var x=telChave(a), y=telChave(b); if(!x||!y) return false; return x.fim===y.fim && (!x.ddd||!y.ddd||x.ddd===y.ddd); }
+// Procura no banco (inclusive arquivados) um lead com o mesmo telefone. Devolve o mais recente.
+async function buscarLeadPorTelefone(tel){
+  var k=telChave(tel); if(!k) return null;
+  var r=await sb.from('leads').select('id,nome,telefone,status,status_geral,corretor,arquivado,created_at').ilike('telefone','%'+k.fim);
+  var lista=(r.data||[]).filter(function(l){ return telMesmo(l.telefone,tel); });
+  if(!lista.length){ // segurança: confere também a lista em memória
+    lista=(leads||[]).filter(function(l){ return telMesmo(l.telefone,tel); });
+  }
+  lista.sort(function(a,b){ return new Date(b.created_at)-new Date(a.created_at); });
+  return lista[0]||null;
+}
+function leadEncerrado(l){ var st=(l.status||'').toUpperCase(); return !!l.arquivado || ['FECHADO','PERDIDO','DESISTIU','DISPAROS DE FECHAMENTO'].indexOf(st)!==-1; }
+
+// Reabre um lead que voltou: volta para Em qualificação com todo o histórico.
+async function reabrirLead(id, origemTxt, extra){
+  var item={tipo:'env',cod:'REAB',texto:'REAB — Lead voltou'+(origemTxt?' ('+origemTxt+')':'')+'. Reaberto em Em qualificação.',data:nowStr(),autor:currentUser?currentUser.nome:''};
+  var rh=await sb.rpc('historico_append',{p_id:id,p_item:item,p_tipo:item.tipo,p_data:item.data});
+  if(rh.error){ toast('Erro: '+rh.error.message); return false; }
+  var patch=Object.assign({status:'EM QUALIFICAÇÃO',status_geral:'ATIVO',arquivado:false,cadencia_inicio:null,cadencia_etapa:0,proximo_contato:null,motivo_perda:null,motivo_perda_obs:null,ultimo_contato_tipo:item.tipo,ultimo_contato_data:item.data,ultimo_contato_cod:item.cod},extra||{});
+  var r=await sb.from('leads').update(patch).eq('id',id);
+  if(r.error){ toast('Erro: '+r.error.message); return false; }
+  var l=await sb.from('leads').select('telefone').eq('id',id).single();
+  if(l.data) await removerDaFila(l.data.telefone);
+  historicosCache=null;
+  return true;
+}
+
+// Mostra o lead que já existe, com "Abrir lead" e, se estiver encerrado, "Reabrir este lead".
+function mostrarLeadExistente(ex, origemTxt, aoReabrir){
+  var enc=leadEncerrado(ex);
+  var corpo='<div style="font-size:13px;margin-bottom:10px">Esse telefone já está cadastrado. O CRM não deixa criar outro cadastro para o mesmo cliente.</div>'
+    +'<div class="card" style="padding:11px;margin-bottom:8px"><div style="font-weight:600">'+mxEsc(ex.nome||'—')+'</div>'
+    +'<div style="font-size:12px;color:var(--muted)">'+mxEsc(ex.telefone||'')+' · '+mxEsc(ex.status||'—')+(ex.arquivado?' · arquivado':'')+' · corretor: '+mxEsc(ex.corretor||'—')+'</div></div>'
+    +(enc?'<div style="font-size:12px;color:var(--muted)">Reabrir volta o lead para <strong>Em qualificação</strong>, mantém todo o histórico e registra que ele voltou.</div>'
+         :'<div style="font-size:12px;color:var(--muted)">Esse lead está ativo. Abra o cadastro dele e registre o novo contato no histórico.</div>');
+  var rod='<button class="btn" data-mx-close="1">Fechar</button>'
+    +(ex.arquivado?'':'<button class="btn" id="mx-dup-abrir"><i class="ti ti-external-link"></i>Abrir lead</button>')
+    +(enc?'<button class="btn btn-primary" id="mx-dup-reabrir"><i class="ti ti-refresh"></i>Reabrir este lead</button>':'');
+  var ov=mxModal('dup','<i class="ti ti-copy" style="color:var(--warn)"></i> Cliente já cadastrado',corpo,rod,460);
+  var b1=ov.querySelector('#mx-dup-abrir'); if(b1) b1.onclick=function(){ mxFechar('dup'); try{closeModal('new-lead');}catch(e){} openDetail(ex.id); };
+  var b2=ov.querySelector('#mx-dup-reabrir'); if(b2) b2.onclick=async function(){
+    b2.disabled=true;
+    var ok=await reabrirLead(ex.id, origemTxt);
+    if(!ok){ b2.disabled=false; return; }
+    mxFechar('dup'); try{closeModal('new-lead');}catch(e){}
+    toast('🔁 Lead reaberto em Em qualificação');
+    await loadLeads(); renderDash(); renderKanban();
+    if(typeof aoReabrir==='function') aoReabrir(ex.id);
+    openDetail(ex.id);
+  };
+}
+
+// Cria o lead, ou — se o telefone já existe — atualiza o existente (sem duplicar).
+// "novo" segue o formato do insert de leads. Devolve o id do lead.
+async function upsertLeadPorTelefone(novo, origemTxt){
+  var ex=await buscarLeadPorTelefone(novo.telefone);
+  var histNovo=[]; try{ histNovo=JSON.parse(novo.historico||'[]'); }catch(e){}
+  if(!ex){
+    novo.telefone=telNormalizar(novo.telefone);
+    var r=await sb.from('leads').insert([novo]).select('id').single();
+    if(r.error){ toast('Erro: '+r.error.message); return null; }
+    return r.data.id;
+  }
+  for(var i=0;i<histNovo.length;i++){
+    var it=histNovo[i];
+    await sb.rpc('historico_append',{p_id:ex.id,p_item:it,p_tipo:it.tipo,p_data:it.data});
+  }
+  var patch={status:novo.status,status_geral:novo.status_geral,arquivado:false};
+  if(!leadEncerrado(ex)){ // lead ativo: não muda a etapa, só registra o contato no histórico
+    patch={arquivado:false};
+  } else if(novo.corretor) patch.corretor=novo.corretor;
+  if(patch.status){
+    if(novo.proximo_contato!==undefined) patch.proximo_contato=novo.proximo_contato;
+    if((novo.status||'').toUpperCase()!=='REPESCAGEM'){ patch.cadencia_inicio=null; patch.cadencia_etapa=0; }
+    if(['PERDIDO','DESISTIU'].indexOf((novo.status||'').toUpperCase())===-1){ patch.motivo_perda=null; patch.motivo_perda_obs=null; }
+  }
+  var ult=histNovo[histNovo.length-1];
+  if(ult){ patch.ultimo_contato_tipo=ult.tipo; patch.ultimo_contato_data=ult.data; patch.ultimo_contato_cod=ult.cod||null; }
+  await sb.from('leads').update(patch).eq('id',ex.id);
+  toast('ℹ️ '+(ex.nome||'Cliente')+' já era lead — o cadastro existente foi atualizado (sem duplicar).',5000);
+  return ex.id;
+}
+
+// ---------- 6. Fila de Disparos de fechamento ----------
+// Um telefone em um lugar só: se é lead ativo, sai da fila.
+async function removerDaFila(tel){
+  var k=telChave(tel); if(!k) return 0;
+  var r=await sb.from('telemarketing').select('id,telefone,status').ilike('telefone','%'+k.fim);
+  var ids=(r.data||[]).filter(function(t){ return telMesmo(t.telefone,tel) && TELE_ENCERRADOS.indexOf(t.status)===-1; }).map(function(t){return t.id;});
+  if(ids.length) await sb.from('telemarketing').delete().in('id',ids);
+  return ids.length;
+}
+// Tira da lista os telefones que já são leads ativos e padroniza os números.
+function filtrarContatosFila(contatos){
+  var ok=[], ativos=0;
+  contatos.forEach(function(c){ if(leadAtivoComTelefone(c.telefone)){ ativos++; return; } c.telefone=telNormalizar(c.telefone); ok.push(c); });
+  return {ok:ok, ativos:ativos};
+}
+function leadAtivoComTelefone(tel){
+  return (leads||[]).find(function(l){ return !leadEncerrado(l) && telMesmo(l.telefone,tel); })||null;
+}
+
+// ---------- 4. Anúncios em lista ----------
+var anunciosLista=[];
+async function loadAnuncios(){
+  var r=await sb.from('anuncios').select('*').order('nome');
+  if(r.error){ console.error(r.error); return; }
+  anunciosLista=r.data||[];
+  ANUNCIOS=anunciosLista.filter(function(a){return a.ativo;}).map(function(a){return a.nome;});
+  preencherSelectsAnuncio();
+}
+function opcoesAnuncio(valorAtual){
+  var ativos=anunciosLista.filter(function(a){return a.ativo;}).map(function(a){return a.nome;});
+  var html='<option value="">Selecione o anúncio...</option>'+ativos.map(function(n){return '<option value="'+mxEsc(n)+'"'+(n===valorAtual?' selected':'')+'>'+mxEsc(n)+'</option>';}).join('');
+  if(valorAtual && ativos.indexOf(valorAtual)===-1) html+='<option value="'+mxEsc(valorAtual)+'" selected>'+mxEsc(valorAtual)+' (inativo)</option>';
+  return html;
+}
+function preencherSelectsAnuncio(){
+  document.querySelectorAll('select.anuncio-sel').forEach(function(sel){ var v=sel.value; sel.innerHTML=opcoesAnuncio(v); if(v) sel.value=v; });
+}
+function abrirGerenciarAnuncios(){
+  if(!mxIsAdmin()){ toast('Só administradores cadastram anúncios'); return; }
+  var linhas=anunciosLista.map(function(a){
+    return '<div class="agenda-item"><div style="flex:1;font-size:13px;'+(a.ativo?'':'color:var(--muted);text-decoration:line-through')+'">'+mxEsc(a.nome)+'</div>'
+      +'<button class="btn btn-xs" onclick="alternarAnuncio('+a.id+','+(!a.ativo)+')">'+(a.ativo?'Desativar':'Reativar')+'</button></div>';
+  }).join('');
+  mxModal('anuncios','<i class="ti ti-speakerphone"></i> Anúncios',
+    '<div style="display:flex;gap:7px;margin-bottom:12px"><input class="fc" id="mx-an-novo" placeholder="Nome do novo anúncio"><button class="btn btn-primary" onclick="criarAnuncio()"><i class="ti ti-plus"></i>Adicionar</button></div>'
+    +'<div style="font-size:11px;color:var(--muted);margin-bottom:6px">Desativado: some do cadastro, mas continua nos relatórios.</div>'+linhas,
+    '<button class="btn" data-mx-close="1">Fechar</button>',460);
+}
+async function criarAnuncio(){
+  var el=document.getElementById('mx-an-novo'); var nome=(el&&el.value||'').trim().toUpperCase();
+  if(!nome){ toast('Digite o nome do anúncio'); return; }
+  if(anunciosLista.some(function(a){return a.nome.toUpperCase()===nome;})){ toast('Esse anúncio já existe'); return; }
+  var r=await sb.from('anuncios').insert([{nome:nome,ativo:true}]);
+  if(r.error){ toast('Erro: '+r.error.message); return; }
+  toast('✅ Anúncio adicionado'); await loadAnuncios(); abrirGerenciarAnuncios();
+}
+async function alternarAnuncio(id, ativo){
+  var r=await sb.from('anuncios').update({ativo:ativo}).eq('id',id);
+  if(r.error){ toast('Erro: '+r.error.message); return; }
+  await loadAnuncios(); abrirGerenciarAnuncios();
+}
+
+// ---------- 2. Motivo da perda ----------
+var MOTIVOS_PERDA=[
+  {m:'Valor acima do orçamento',c:'Financeiro'},{m:'Condições de pagamento',c:'Financeiro'},{m:'Crédito não aprovado',c:'Financeiro'},
+  {m:'Localização incompatível',c:'Produto'},{m:'Tipologia incompatível',c:'Produto'},
+  {m:'Comprou com outra imobiliária',c:'Concorrência'},{m:'Comprou diretamente com a construtora',c:'Concorrência'},
+  {m:'Adiou a compra',c:'Momento'},{m:'Desistiu da compra',c:'Desistência'},
+  {m:'Sem retorno após a cadência',c:'Comunicação'},{m:'Outros',c:'Especificar'}
+];
+function classeMotivo(m){ var x=MOTIVOS_PERDA.find(function(o){return o.m===m;}); return x?x.c:'Não informado'; }
+function opcoesMotivo(sel){
+  var grupos={}; MOTIVOS_PERDA.forEach(function(o){ (grupos[o.c]=grupos[o.c]||[]).push(o.m); });
+  return '<option value="">Escolha o motivo...</option>'+Object.keys(grupos).map(function(g){
+    return '<optgroup label="'+g+'">'+grupos[g].map(function(m){return '<option'+(m===sel?' selected':'')+'>'+m+'</option>';}).join('')+'</optgroup>';
+  }).join('');
+}
+// Janela obrigatória ao mudar para Perdido/Desistiu. Resolve com
+// {motivo_perda, motivo_perda_obs, _hist} · {_redirect:'REPESCAGEM'} · null (cancelou)
+function pedirMotivoPerda(l, novoStatus){
+  return new Promise(function(resolve){
+    var ov=mxModal('motivo','<i class="ti ti-flag-off" style="color:var(--danger)"></i> Motivo — '+mxEsc(novoStatus),
+      '<div style="font-size:13px;margin-bottom:10px"><strong>'+mxEsc(l&&l.nome||'Lead')+'</strong> vai para <strong>'+mxEsc(novoStatus)+'</strong>. Qual foi o motivo?</div>'
+      +'<div class="fld"><label class="lbl">Motivo <span style="color:var(--danger)">*</span></label><select class="fc" id="mx-mot">'+opcoesMotivo('')+'</select></div>'
+      +'<div class="fld"><label class="lbl">Comentário do corretor <span id="mx-mot-obr" style="color:var(--danger);display:none">*</span></label><textarea class="fc" id="mx-mot-obs" rows="3" placeholder="Conte o que aconteceu (opcional; obrigatório em Outros)"></textarea></div>'
+      +'<div style="background:var(--surface);border:1px dashed var(--border);border-radius:var(--radius);padding:9px;font-size:12px">O cliente só parou de responder e ainda não passou pela cadência? '
+      +'<a href="#" id="mx-mot-rep" style="color:var(--accent);font-weight:600">Mandar para a Repescagem (D1–D5)</a></div>',
+      '<button class="btn" data-mx-close="1">Cancelar</button><button class="btn btn-primary" id="mx-mot-ok"><i class="ti ti-check"></i>Confirmar</button>',480);
+    var done=false; function fim(v){ if(done) return; done=true; mxFechar('motivo'); resolve(v); }
+    ov.querySelectorAll('[data-mx-close]').forEach(function(b){ b.onclick=function(){ fim(null); }; });
+    ov.querySelector('#mx-mot').onchange=function(){ ov.querySelector('#mx-mot-obr').style.display=this.value==='Outros'?'':'none'; };
+    ov.querySelector('#mx-mot-rep').onclick=function(e){ e.preventDefault(); fim({_redirect:'REPESCAGEM'}); };
+    ov.querySelector('#mx-mot-ok').onclick=function(){
+      var m=ov.querySelector('#mx-mot').value, o=ov.querySelector('#mx-mot-obs').value.trim();
+      if(!m){ toast('Escolha o motivo'); return; }
+      if(m==='Outros' && !o){ toast('Em "Outros", escreva o comentário'); return; }
+      var item={tipo:'sem',cod:'MOT',texto:novoStatus+' — '+m+(o?': '+o:''),data:nowStr(),autor:currentUser?currentUser.nome:''};
+      fim({motivo_perda:m,motivo_perda_obs:o||null,_hist:item});
+    };
+  });
+}
+// Janela da data da venda (obrigatória ao marcar Fechado).
+function pedirDataVenda(l, preset){
+  return new Promise(function(resolve){
+    var ov=mxModal('dtvenda','<i class="ti ti-trophy" style="color:var(--success)"></i> Data da venda',
+      '<div style="font-size:13px;margin-bottom:10px"><strong>'+mxEsc(l&&l.nome||'Lead')+'</strong> vai para <strong>Fechado</strong>. Informe a data da venda.</div>'
+      +'<input class="fc" type="date" id="mx-dtv" value="'+(preset||ymdLocal(new Date()))+'">'
+      +'<div style="font-size:11px;color:var(--muted);margin-top:8px">Depois de confirmar, abre o Controle de Vendas já ligado a este lead.</div>',
+      '<button class="btn" data-mx-close="1">Cancelar</button><button class="btn btn-primary" id="mx-dtv-ok"><i class="ti ti-check"></i>Confirmar</button>',420);
+    var done=false; function fim(v){ if(done) return; done=true; mxFechar('dtvenda'); resolve(v); }
+    ov.querySelectorAll('[data-mx-close]').forEach(function(b){ b.onclick=function(){ fim(null); }; });
+    ov.querySelector('#mx-dtv-ok').onclick=function(){ var v=ov.querySelector('#mx-dtv').value; if(!v){ toast('Informe a data da venda'); return; } fim(v); };
+  });
+}
+// Regras de cada etapa nova. Devolve os campos extras a gravar, ou null se a pessoa cancelou.
+async function exigenciasDeEtapa(l, novoStatus, dataVendaAtual){
+  var st=(novoStatus||'').toUpperCase(), ant=((l&&l.status)||'').toUpperCase();
+  if((st==='PERDIDO'||st==='DESISTIU') && st!==ant){ return await pedirMotivoPerda(l, st); }
+  if(st==='FECHADO' && (st!==ant || !dataVendaAtual)){
+    var d=dataVendaAtual || await pedirDataVenda(l);
+    if(!d) return null;
+    return {data_venda:d, _abrirVenda:(st!==ant)};
+  }
+  return {};
+}
+
+// ---------- 3. Venda ligada ao lead ----------
+var vdLeadId=null;
+function vdMostrarLead(l, sugestao){
+  vdLeadId=l?l.id:null;
+  var el=document.getElementById('vd-lead-label');
+  if(el) el.innerHTML=l?('<strong>'+mxEsc(l.nome)+'</strong> · '+mxEsc(l.telefone||'')+(sugestao?' <span class="pill pill-atendimento" title="Sugestão pelo nome do cliente — confirme">sugestão</span>':'')):'<span style="color:var(--danger)">Nenhum lead escolhido</span>';
+  if(l){ var c=document.getElementById('vd-cliente'); if(c && !c.value) c.value=l.nome||''; }
+}
+async function vdEscolherLead(){
+  var l=await escolherLead('Qual lead comprou?');
+  if(l){ vdMostrarLead(l,false); var c=document.getElementById('vd-cliente'); if(c) c.value=l.nome||''; var e=document.getElementById('vd-empr'); if(e&&!e.value) e.value=l.empreendimento||''; }
+}
+function vdSugerirLead(nome){
+  var n=(nome||'').trim().toLowerCase(); if(!n) return null;
+  var c=(leads||[]).filter(function(l){ return (l.nome||'').trim().toLowerCase()===n; });
+  if(!c.length) c=(leads||[]).filter(function(l){ var a=(l.nome||'').toLowerCase(); return a.indexOf(n)===0 || n.indexOf(a)===0 && a.length>3; });
+  c.sort(function(a,b){ return ((b.status||'')==='FECHADO')-((a.status||'')==='FECHADO'); });
+  return c[0]||null;
+}
+async function abrirVendaDoLead(l){
+  if(!l) return;
+  var r=await sb.from('controle_vendas').select('id').eq('lead_id',l.id).limit(1);
+  if(r.data && r.data.length){ toast('Esse lead já tem venda no Controle de Vendas.'); return; }
+  novaVenda();
+  ['vd-data','vd-cliente','vd-empr','vd-vgv2'].forEach(function(id){var e=document.getElementById(id); if(e) e.value='';});
+  document.getElementById('vd-data').value=l.data_venda||ymdLocal(new Date());
+  document.getElementById('vd-cliente').value=l.nome||'';
+  document.getElementById('vd-empr').value=l.empreendimento||'';
+  var vend=document.getElementById('vd-vendedor'); if(vend && l.corretor) vend.value=l.corretor;
+  vdMostrarLead(l,false);
+}
+
+// ---------- Escolher lead (busca) ----------
+function escolherLead(titulo){
+  return new Promise(function(resolve){
+    var ov=mxModal('pick','<i class="ti ti-search"></i> '+mxEsc(titulo||'Escolher lead'),
+      '<input class="fc" id="mx-pick-q" placeholder="Digite nome ou telefone..." autocomplete="off"><div id="mx-pick-res" style="margin-top:10px;max-height:340px;overflow-y:auto"></div>',
+      '<button class="btn" data-mx-close="1">Cancelar</button>',480);
+    var done=false; function fim(v){ if(done) return; done=true; mxFechar('pick'); resolve(v); }
+    ov.querySelectorAll('[data-mx-close]').forEach(function(b){ b.onclick=function(){ fim(null); }; });
+    var q=ov.querySelector('#mx-pick-q'), res=ov.querySelector('#mx-pick-res');
+    function render(){
+      var t=q.value.trim().toLowerCase(), dig=t.replace(/\D/g,'');
+      var lista=(leads||[]).filter(function(l){
+        if(!t) return true;
+        return (l.nome||'').toLowerCase().indexOf(t)!==-1 || (dig.length>=4 && telDigitos(l.telefone).indexOf(dig)!==-1);
+      }).slice(0,30);
+      res.innerHTML=lista.length?lista.map(function(l){
+        return '<div class="agenda-item" style="cursor:pointer" data-id="'+l.id+'"><div class="avatar av-sm">'+ini(l.nome)+'</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">'+mxEsc(l.nome)+'</div><div style="font-size:11px;color:var(--muted)">'+mxEsc(l.telefone||'')+' · '+mxEsc(l.status||'')+' · '+mxEsc(l.empreendimento||'—')+'</div></div></div>';
+      }).join(''):'<div style="color:var(--muted);font-size:13px">Nenhum lead encontrado.</div>';
+      res.querySelectorAll('[data-id]').forEach(function(d){ d.onclick=function(){ var id=d.getAttribute('data-id'); fim((leads||[]).find(function(l){return String(l.id)===id;})||null); }; });
+    }
+    q.oninput=render; render(); setTimeout(function(){q.focus();},50);
+  });
+}
+
+// ---------- 1. Quem chamar hoje ----------
+var hojeCorretor=null;
+function hojeEscopo(l){
+  if(!currentUser) return true;
+  if(!mxIsAdmin()) return l.corretor===currentUser.nome;
+  return !hojeCorretor || (hojeCorretor==='(sem)'?!l.corretor:l.corretor===hojeCorretor);
+}
+function hojeAcao(l){
+  var t=getTmp(l), et=(l.status||'').toUpperCase();
+  if(t.agendado) return 'Retorno combinado com o cliente';
+  if(l.cadencia_inicio && parseInt(l.cadencia_etapa||0,10)>=1){
+    var e=parseInt(l.cadencia_etapa||0,10);
+    return e>=5?'Encaminhar para Disparos de fechamento':'Enviar D'+(e+1);
+  }
+  if(!getLastHist(l)) return 'Primeiro contato';
+  if(et==='EM QUALIFICAÇÃO') return 'Qualificar e classificar';
+  if(et==='ATENDIMENTO CORRETOR') return 'Classificar para a próxima etapa (48h)';
+  if(et==='EM NEGOCIAÇÃO') return 'Contato de negociação (a cada 2 dias)';
+  if(et==='PARA AQUECER') return 'Aquecer (a cada 15 dias)';
+  if(et==='REPESCAGEM') return t.r3?'Iniciar cadência D1':'Recontatar ou iniciar D1';
+  return 'Recontatar';
+}
+// Atraso em dias (quanto maior, mais no topo).
+function hojeAtraso(l){
+  var t=getTmp(l);
+  if(t.agendado) return -t.diasAg;
+  if(l.cadencia_inicio && parseInt(l.cadencia_etapa||0,10)>=1){ var d=cadDiasAte(l); return d===null?0:-d; }
+  if(t.days>=999) return 999;
+  return t.days-(t.limite||0);
+}
+function hojePendente(l){
+  if(isEncerrado(l)) return false;
+  var t=getTmp(l);
+  if(t.waseller) return false;
+  if(l.cadencia_inicio && parseInt(l.cadencia_etapa||0,10)>=1 && !t.agendado){ var d=cadDiasAte(l); return d!==null && d<=0; }
+  return !!t.atrasado;
+}
+function hojeFeito(l){ var u=getLastHist(l); return !!(u && (u.data||'').split(' ')[0]===new Date().toLocaleDateString('pt-BR')); }
+function visitasPendentesResultado(){
+  var hoje=ymdLocal(new Date());
+  return (agendamentos||[]).filter(function(a){
+    if((a.tipo||'')!=='Visita' || a.resultado) return false;
+    if(!a.lead_id && a.data<VIS_INICIO) return false;
+    if(!mxIsAdmin() && currentUser && a.corretor && a.corretor!==currentUser.nome) return false;
+    if(!mxIsAdmin() && currentUser && !a.corretor) return false;
+    if(mxIsAdmin() && hojeCorretor && a.corretor!==hojeCorretor) return false;
+    return a.data<=hoje;
+  }).sort(function(a,b){ return (a.data+(a.hora||'')).localeCompare(b.data+(b.hora||'')); });
+}
+var VIS_INICIO='2026-12-02';
+function renderHoje(){
+  var el=document.getElementById('hoje-list'); if(!el) return;
+  var sel=document.getElementById('hoje-corretor');
+  if(sel){
+    sel.style.display=mxIsAdmin()?'':'none';
+    if(sel.options.length<=1){ sel.innerHTML='<option value="">Todos</option>'+getAllEquipe().map(function(u){return '<option>'+mxEsc(u.nome)+'</option>';}).join('')+'<option value="(sem)">Sem corretor</option>'; }
+    hojeCorretor=sel.value||null;
+  }
+  var meus=(leads||[]).filter(hojeEscopo);
+  var pend=meus.filter(hojePendente).sort(function(a,b){ return hojeAtraso(b)-hojeAtraso(a); });
+  var feitos=meus.filter(function(l){ return hojeFeito(l) && !hojePendente(l); }).length;
+  var vis=visitasPendentesResultado();
+  var cnt=document.getElementById('hoje-count');
+  if(cnt) cnt.innerHTML='<strong>'+feitos+'</strong> de <strong>'+(feitos+pend.length)+'</strong> feitos hoje'+(vis.length?' · '+vis.length+' visita(s) aguardando resultado':'');
+  var badge=document.getElementById('badge-hoje'); if(badge){ badge.textContent=pend.length+vis.length; badge.style.display=(pend.length+vis.length)?'':'none'; }
+  var hoje=ymdLocal(new Date());
+  var htmlVis=vis.map(function(a){
+    var eHoje=a.data===hoje;
+    return '<div class="agenda-item" style="background:rgba(41,128,185,.06)"><div class="avatar av-sm" style="background:#2980b922;color:#2471a3"><i class="ti ti-home"></i></div>'
+      +'<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:500">'+mxEsc(a.cliente)+' <span class="pill" style="background:rgba(41,128,185,.15);color:#2471a3">Visita '+(eHoje?'hoje':mxFmtData(a.data))+' '+(a.hora||'')+'</span></div>'
+      +'<div style="font-size:11px;color:var(--muted)">'+mxEsc(a.imovel||'—')+(a.corretor?' · '+mxEsc(a.corretor):'')+'</div></div>'
+      +(eHoje?'':'<button class="btn btn-primary btn-xs" onclick="abrirResultadoVisita('+a.id+')"><i class="ti ti-clipboard-check"></i>Resultado</button>')
+      +(eHoje?'<button class="btn btn-xs" onclick="abrirResultadoVisita('+a.id+')">Já aconteceu? Resultado</button>':'')
+      +'</div>';
+  }).join('');
+  var htmlLeads=pend.map(function(l){
+    var at=hojeAtraso(l);
+    return '<div class="agenda-item"><div class="avatar av-sm">'+ini(l.nome)+'</div>'
+      +'<div style="flex:1;min-width:0;cursor:pointer" onclick="openDetail('+JSON.stringify(l.id)+',\'hist\')"><div style="font-size:13px;font-weight:500">'+mxEsc(l.nome)+' <span class="pill '+getPillClass(l.status)+'">'+mxEsc(l.status||'—')+'</span></div>'
+      +'<div style="font-size:12px;color:var(--accent);font-weight:600">'+hojeAcao(l)+'</div>'
+      +'<div style="font-size:11px;color:var(--muted)">'+mxEsc(l.empreendimento||'—')+' · '+mxEsc(l.telefone||'—')+(mxIsAdmin()?' · '+mxEsc(l.corretor||'sem corretor'):'')+(at>0&&at<999?' · <span style="color:var(--danger)">'+at+' dia(s) de atraso</span>':'')+(at>=999?' · <span style="color:var(--danger)">nunca teve contato</span>':'')+'</div></div>'
+      +timerHtml(l)
+      +'<button class="btn btn-wa btn-xs" style="margin-left:6px" title="WhatsApp" onclick="openWA('+qa(l.telefone)+','+qa(l.nome)+','+qa(l.empreendimento)+')"><i class="ti ti-brand-whatsapp"></i></button>'
+      +'<button class="btn btn-xs" style="margin-left:4px" title="Registrar contato" onclick="openDetail('+JSON.stringify(l.id)+',\'hist\')"><i class="ti ti-pencil"></i></button>'
+      +'<button class="btn btn-xs" style="margin-left:4px" title="Marcar data do próximo contato" onclick="marcarProximoContato('+JSON.stringify(l.id)+')"><i class="ti ti-calendar-time"></i></button>'
+      +'<button class="btn btn-xs" style="margin-left:4px" title="Agendar visita" onclick="agendarVisitaLead('+JSON.stringify(l.id)+')"><i class="ti ti-home"></i></button>'
+      +'</div>';
+  }).join('');
+  el.innerHTML=(htmlVis||htmlLeads)?(htmlVis+htmlLeads):'<div style="color:var(--muted);font-size:13px;padding:14px 0">Ninguém para chamar agora. ✅</div>';
+}
+// Data manual de próximo contato
+function marcarProximoContato(id){
+  var l=(leads||[]).find(function(x){return String(x.id)===String(id);}); if(!l) return;
+  var amanha=new Date(); amanha.setDate(amanha.getDate()+1);
+  var ov=mxModal('prox','<i class="ti ti-calendar-time"></i> Próximo contato',
+    '<div style="font-size:13px;margin-bottom:8px">Quando chamar <strong>'+mxEsc(l.nome)+'</strong>? Até essa data ele sai da lista "Quem chamar hoje".</div>'
+    +'<input class="fc" type="date" id="mx-prox" value="'+(l.proximo_contato||ymdLocal(amanha))+'" min="'+ymdLocal(new Date())+'">'
+    +'<input class="fc" id="mx-prox-obs" style="margin-top:8px" placeholder="Motivo (ex.: cliente pediu para ligar dia 15)">',
+    (l.proximo_contato?'<button class="btn" id="mx-prox-limpar">Tirar a data</button>':'')+'<button class="btn" data-mx-close="1">Cancelar</button><button class="btn btn-primary" id="mx-prox-ok"><i class="ti ti-check"></i>Salvar</button>',420);
+  ov.querySelector('#mx-prox-ok').onclick=async function(){
+    var d=ov.querySelector('#mx-prox').value; if(!d){ toast('Escolha a data'); return; }
+    var obs=ov.querySelector('#mx-prox-obs').value.trim();
+    var r=await sb.from('leads').update({proximo_contato:d}).eq('id',l.id);
+    if(r.error){ toast('Erro: '+r.error.message); return; }
+    var item={tipo:'age',cod:'AGEN',texto:'Próximo contato marcado para '+mxFmtData(d)+(obs?' — '+obs:''),data:nowStr(),autor:currentUser.nome};
+    await sb.rpc('historico_append',{p_id:l.id,p_item:item,p_tipo:item.tipo,p_data:item.data});
+    if(Array.isArray(l.historico)) l.historico=l.historico.concat([item]);
+    historicosCache=null;
+    mxFechar('prox'); toast('📅 Próximo contato: '+mxFmtData(d));
+    atualizarLeadLocal(l.id,{proximo_contato:d}); renderHoje();
+  };
+  var lp=ov.querySelector('#mx-prox-limpar'); if(lp) lp.onclick=async function(){
+    await sb.from('leads').update({proximo_contato:null}).eq('id',l.id);
+    mxFechar('prox'); toast('Data removida'); atualizarLeadLocal(l.id,{proximo_contato:null}); renderHoje();
+  };
+}
+
+// ---------- 7. Visitas ligadas ao lead ----------
+var agLeadId=null;
+function agendarVisitaLead(id){
+  var l=(leads||[]).find(function(x){return String(x.id)===String(id);}); if(!l) return;
+  openAgModal(null);
+  agLeadId=l.id;
+  document.getElementById('ag-cliente').value=l.nome||'';
+  document.getElementById('ag-tel').value=l.telefone||'';
+  document.getElementById('ag-imovel').value=l.empreendimento||'';
+  document.getElementById('ag-tipo').value='Visita';
+  var c=document.getElementById('ag-corretor'); if(c) c.value=l.corretor||(currentUser?currentUser.nome:'');
+  var amanha=new Date(); amanha.setDate(amanha.getDate()+1);
+  document.getElementById('ag-data').value=ymdLocal(amanha);
+}
+function abrirResultadoVisita(agId){
+  var a=(agendamentos||[]).find(function(x){return x.id===agId;}); if(!a) return;
+  var l=a.lead_id?(leads||[]).find(function(x){return String(x.id)===String(a.lead_id);}):null;
+  var etapas=['','EM NEGOCIAÇÃO','PARA AQUECER','REPESCAGEM','ATENDIMENTO CORRETOR','DESISTIU','PERDIDO'];
+  var ov=mxModal('vis','<i class="ti ti-clipboard-check"></i> Resultado da visita',
+    '<div style="font-size:13px;margin-bottom:10px"><strong>'+mxEsc(a.cliente)+'</strong> · '+mxFmtData(a.data)+' '+(a.hora||'')+' · '+mxEsc(a.imovel||'—')+'</div>'
+    +'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px">'
+    +['Realizada','Não compareceu','Remarcada'].map(function(r,i){return '<label class="chip" style="display:flex;gap:5px;align-items:center"><input type="radio" name="mx-vis-r" value="'+r+'"'+(i===0?' checked':'')+'> '+r+'</label>';}).join('')+'</div>'
+    +'<div id="mx-vis-etapa-w" class="fld"><label class="lbl">Próxima etapa do lead</label><select class="fc" id="mx-vis-etapa">'
+    +etapas.map(function(e){return '<option value="'+e+'"'+(e==='EM NEGOCIAÇÃO'?' selected':'')+'>'+(e||'Manter a etapa atual')+'</option>';}).join('')+'</select>'
+    +(l?'':'<div style="font-size:11px;color:var(--muted);margin-top:4px">Visita sem lead ligado: a etapa não muda.</div>')+'</div>'
+    +'<div id="mx-vis-rem-w" class="form-row" style="display:none"><div><label class="lbl">Nova data</label><input class="fc" type="date" id="mx-vis-dt"></div><div><label class="lbl">Hora</label><input class="fc" type="time" id="mx-vis-hr" value="'+(a.hora||'10:00')+'"></div></div>'
+    +'<div class="fld"><label class="lbl">Comentário</label><textarea class="fc" id="mx-vis-obs" rows="2" placeholder="Como foi?"></textarea></div>',
+    '<button class="btn" data-mx-close="1">Depois</button><button class="btn btn-primary" id="mx-vis-ok"><i class="ti ti-check"></i>Salvar resultado</button>',480);
+  ov.querySelectorAll('input[name="mx-vis-r"]').forEach(function(r){ r.onchange=function(){
+    var v=ov.querySelector('input[name="mx-vis-r"]:checked').value;
+    ov.querySelector('#mx-vis-etapa-w').style.display=v==='Realizada'?'':'none';
+    ov.querySelector('#mx-vis-rem-w').style.display=v==='Remarcada'?'':'none';
+  }; });
+  ov.querySelector('#mx-vis-ok').onclick=async function(){
+    var res=ov.querySelector('input[name="mx-vis-r"]:checked').value;
+    var obs=ov.querySelector('#mx-vis-obs').value.trim();
+    var etapa=res==='Realizada'?ov.querySelector('#mx-vis-etapa').value:'';
+    var novaData=ov.querySelector('#mx-vis-dt').value, novaHora=ov.querySelector('#mx-vis-hr').value;
+    if(res==='Remarcada' && !novaData){ toast('Informe a nova data'); return; }
+    var extras={};
+    if(l && etapa){
+      extras=await exigenciasDeEtapa(l, etapa, l.data_venda);
+      if(extras===null) return;
+      if(extras._redirect){ etapa=extras._redirect; extras={}; }
+    }
+    var up=await sb.from('agendamentos').update({resultado:res, obs:((a.obs||'')+(obs?' | Resultado: '+obs:'')).trim()}).eq('id',a.id);
+    if(up.error){ toast('Erro: '+up.error.message); return; }
+    if(res==='Remarcada'){
+      await sb.from('agendamentos').insert([{cliente:a.cliente,telefone:a.telefone,data:novaData,hora:novaHora,imovel:a.imovel,tipo:'Visita',obs:'Remarcada de '+mxFmtData(a.data),confirmado:false,criado_por:currentUser.nome,lead_id:a.lead_id||null,corretor:a.corretor||null}]);
+    }
+    if(l){
+      var txt='VIS — Visita '+res.toLowerCase()+(res==='Remarcada'?' para '+mxFmtData(novaData)+' '+novaHora:'')+(obs?': '+obs:'');
+      var item={tipo:res==='Realizada'?'ok':'ret',cod:'VIS',texto:txt,data:nowStr(),autor:currentUser.nome};
+      await sb.rpc('historico_append',{p_id:l.id,p_item:item,p_tipo:item.tipo,p_data:item.data});
+      var patch={ultimo_contato_tipo:item.tipo,ultimo_contato_data:item.data,ultimo_contato_cod:item.cod};
+      if(etapa && etapa!==(l.status||'').toUpperCase()){
+        patch.status=etapa; mxSG(patch);
+        if(etapa!=='REPESCAGEM'){ patch.cadencia_inicio=null; patch.cadencia_etapa=0; }
+        if(extras.motivo_perda){ patch.motivo_perda=extras.motivo_perda; patch.motivo_perda_obs=extras.motivo_perda_obs; }
+        if(extras._hist) await sb.rpc('historico_append',{p_id:l.id,p_item:extras._hist,p_tipo:extras._hist.tipo,p_data:extras._hist.data});
+      }
+      await sb.from('leads').update(patch).eq('id',l.id);
+      historicosCache=null; if(Array.isArray(l.historico)) l.historico=l.historico.concat([item]);
+      atualizarLeadLocal(l.id,patch);
+    }
+    mxFechar('vis'); toast('✅ Resultado da visita salvo');
+    await loadAgs(); renderHoje();
+    if(_visFila && _visFila.length) setTimeout(proximaVisitaPendente,300);
+  };
+}
+// Resultado obrigatório: ao entrar, pede o resultado das visitas que já passaram.
+var _visFila=null;
+function proximaVisitaPendente(){
+  var hoje=ymdLocal(new Date());
+  _visFila=visitasPendentesResultado().filter(function(a){ return a.data<hoje; });
+  if(_visFila.length) abrirResultadoVisita(_visFila[0].id);
+}
+
+// ---------- 2. Revisão dos perdidos sem motivo + relatórios ----------
+async function abrirRevisaoMotivos(){
+  var r=await fetchAllRows('leads','created_at',false,'id,nome,telefone,status,corretor,empreendimento,created_at,ultimo_contato_data,ultimo_contato_cod',function(q){ return q.in('status',['PERDIDO','DESISTIU']).is('motivo_perda',null); });
+  var linhas=r.map(function(l){
+    return '<tr data-id="'+l.id+'"><td><a href="#" onclick="event.preventDefault();openDetail('+l.id+',\'hist\')"><strong>'+mxEsc(l.nome)+'</strong></a><div style="font-size:11px;color:var(--muted)">'+mxEsc(l.telefone||'')+' · '+mxEsc(l.empreendimento||'—')+' · '+mxEsc(l.corretor||'—')+'</div></td>'
+      +'<td><span class="pill '+getPillClass(l.status)+'">'+mxEsc(l.status)+'</span></td>'
+      +'<td><select class="fc mx-rev-m" style="min-width:190px">'+opcoesMotivo('')+'</select><input class="fc mx-rev-o" style="margin-top:4px" placeholder="Comentário (obrigatório em Outros)"></td>'
+      +'<td><button class="btn btn-primary btn-xs mx-rev-ok"><i class="ti ti-check"></i></button></td></tr>';
+  }).join('');
+  var ov=mxModal('rev','<i class="ti ti-flag-off"></i> Perdidos e desistentes sem motivo ('+r.length+')',
+    r.length?'<div style="font-size:12px;color:var(--muted);margin-bottom:8px">Escolha o motivo e clique em ✓. O registro também vai para o histórico do lead. Clique no nome para ver o histórico.</div><div style="overflow-x:auto"><table style="width:100%"><tbody>'+linhas+'</tbody></table></div>':'<div style="color:var(--muted)">Todos têm motivo. ✅</div>',
+    '<button class="btn" data-mx-close="1">Fechar</button>',760);
+  ov.querySelectorAll('.mx-rev-ok').forEach(function(b){ b.onclick=async function(){
+    var tr=b.closest('tr'), id=tr.getAttribute('data-id');
+    var m=tr.querySelector('.mx-rev-m').value, o=tr.querySelector('.mx-rev-o').value.trim();
+    if(!m){ toast('Escolha o motivo'); return; }
+    if(m==='Outros'&&!o){ toast('Em "Outros", escreva o comentário'); return; }
+    var st=tr.querySelector('.pill').textContent;
+    var item={tipo:'sem',cod:'MOT',texto:st+' — '+m+(o?': '+o:''),data:nowStr(),autor:currentUser.nome};
+    var u=await sb.from('leads').update({motivo_perda:m,motivo_perda_obs:o||null}).eq('id',id);
+    if(u.error){ toast('Erro: '+u.error.message); return; }
+    await sb.rpc('historico_append',{p_id:id,p_item:item,p_tipo:item.tipo,p_data:item.data});
+    historicosCache=null; atualizarLeadLocal(id,{motivo_perda:m,motivo_perda_obs:o||null});
+    tr.style.opacity='.4'; b.disabled=true; b.innerHTML='✔';
+  }; });
+}
+
+var _relExtra={periodo:'90'};
+async function renderRelExtra(){
+  var box=document.getElementById('rel-extra'); if(!box) return;
+  box.innerHTML='<div style="color:var(--muted);font-size:13px;padding:10px">Carregando relatórios...</div>';
+  var desde=null; if(_relExtra.periodo!=='todos'){ var d=new Date(); d.setDate(d.getDate()-parseInt(_relExtra.periodo,10)); desde=d.toISOString(); }
+  var todos=await fetchAllRows('leads','created_at',false,'id,empreendimento,origem,status,corretor,propostas,motivo_perda,created_at',function(q){ return desde?q.gte('created_at',desde):q; });
+  var vendas=(vendasItems||[]).filter(function(v){ return v.lead_id && vendaStatus(v)!=='distrato'; });
+  var porLead={}; todos.forEach(function(l){ porLead[l.id]=l; });
+  var visitas=(agendamentos||[]).filter(function(a){ return (a.tipo||'')==='Visita' && a.lead_id && porLead[a.lead_id]; });
+  function agrupa(chaveFn){
+    var g={};
+    todos.forEach(function(l){ var k=chaveFn(l)||'(sem)'; var o=g[k]=g[k]||{k:k,leads:0,atend:0,vis:0,visR:0,prop:0,vend:0,vgv:0}; o.leads++;
+      if((l.status||'').toUpperCase()!=='EM QUALIFICAÇÃO') o.atend++;
+      var pr=[]; try{ pr=JSON.parse(l.propostas||'[]'); }catch(e){} if(pr.length) o.prop++; });
+    visitas.forEach(function(a){ var l=porLead[a.lead_id]; var k=chaveFn(l)||'(sem)'; if(g[k]){ g[k].vis++; if(a.resultado==='Realizada') g[k].visR++; } });
+    vendas.forEach(function(v){ var l=porLead[v.lead_id]; if(!l) return; var k=chaveFn(l)||'(sem)'; if(g[k]){ g[k].vend+=(parseInt(v.qtde)||1); g[k].vgv+=vendaParseValor(v.vgv); } });
+    return Object.keys(g).map(function(k){return g[k];}).sort(function(a,b){ return b.vend-a.vend || b.leads-a.leads; });
+  }
+  var fmt=function(v){ return v?'R$ '+Math.round(v).toLocaleString('pt-BR'):'—'; };
+  function tabela(titulo, linhas){
+    return '<div class="card"><div class="sec-hdr"><div class="sec-title">'+titulo+'</div></div><div style="overflow-x:auto"><table style="min-width:560px"><thead><tr><th></th><th>Leads</th><th>Atendidos</th><th>Visitas</th><th>Realizadas</th><th>Propostas</th><th>Vendas</th><th>VGV</th></tr></thead><tbody>'
+      +linhas.map(function(o){ return '<tr><td><strong>'+mxEsc(o.k)+'</strong></td><td>'+o.leads+'</td><td>'+o.atend+'</td><td>'+o.vis+'</td><td>'+o.visR+'</td><td>'+o.prop+'</td><td style="color:var(--success);font-weight:700">'+o.vend+'</td><td>'+fmt(o.vgv)+'</td></tr>'; }).join('')
+      +'</tbody></table></div></div>';
+  }
+  // Perdas por motivo e classificação
+  var perdas=todos.filter(function(l){ var s=(l.status||'').toUpperCase(); return s==='PERDIDO'||s==='DESISTIU'; });
+  var pm={}, pc={}; perdas.forEach(function(l){ var m=l.motivo_perda||'Não informado'; pm[m]=(pm[m]||0)+1; var c=l.motivo_perda?classeMotivo(l.motivo_perda):'Não informado'; pc[c]=(pc[c]||0)+1; });
+  function barras(obj){ var ks=Object.keys(obj).sort(function(a,b){return obj[b]-obj[a];}); var mx=Math.max.apply(null,ks.map(function(k){return obj[k];}).concat([1]));
+    return ks.map(function(k){ return '<div class="f-bar"><div class="f-lbl" style="font-size:11px;width:170px">'+mxEsc(k)+'</div><div class="f-track"><div class="f-fill" style="width:'+Math.round(obj[k]/mx*100)+'%;background:'+(k==='Não informado'?'#95a5a6':'#c0392b')+'"></div></div><div style="font-size:12px;font-weight:600;margin-left:6px">'+obj[k]+'</div></div>'; }).join('')||'<div style="color:var(--muted);font-size:13px">Sem perdas no período.</div>'; }
+  var semMot=perdas.filter(function(l){return !l.motivo_perda;}).length;
+  var porCorr=agrupa(function(l){return l.corretor;});
+  box.innerHTML='<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:6px 0 12px"><span style="font-size:13px;font-weight:600">Período (entrada do lead):</span>'
+    +['30','90','180','todos'].map(function(p){ return '<div class="chip'+(_relExtra.periodo===p?' on':'')+'" onclick="_relExtra.periodo=\''+p+'\';renderRelExtra()">'+(p==='todos'?'Tudo':'Últimos '+p+' dias')+'</div>'; }).join('')
+    +(mxIsAdmin()?'<button class="btn btn-sm" style="margin-left:auto" onclick="abrirGerenciarAnuncios()"><i class="ti ti-speakerphone"></i>Gerenciar anúncios</button>':'')+'</div>'
+    +tabela('Resultado por anúncio',agrupa(function(l){return l.empreendimento;}))
+    +tabela('Resultado por origem',agrupa(function(l){return (l.origem||'').toUpperCase();}))
+    +tabela('Visitas, propostas e vendas por corretor',porCorr)
+    +'<div class="two-col"><div class="card"><div class="sec-hdr"><div class="sec-title">Perdas por motivo</div>'+(semMot?'<button class="btn btn-xs" onclick="abrirRevisaoMotivos()">Revisar sem motivo</button>':'')+'</div>'+barras(pm)+'</div>'
+    +'<div class="card"><div class="sec-hdr"><div class="sec-title">Perdas por classificação</div></div>'+barras(pc)+'</div></div>'
+    +'<div style="font-size:11px;color:var(--muted)">Vendas contam pelo lead ligado no Controle de Vendas. Visitas contam pela Agenda ligada ao lead.</div>';
+}
+
+// ---------- 5. Tela Cadastros repetidos ----------
+var _repIgnorados=(function(){ try{ return JSON.parse(localStorage.getItem('crm_rep_ignorados')||'[]'); }catch(e){ return []; } })();
+async function renderRepetidos(){
+  var box=document.getElementById('repetidos-list'); if(!box) return;
+  if(!mxIsAdmin()){ box.innerHTML='<div style="color:var(--muted)">Só administradores juntam cadastros.</div>'; return; }
+  box.innerHTML='<div style="color:var(--muted);font-size:13px">Procurando repetidos...</div>';
+  var todos=await fetchAllRows('leads','created_at',false,'id,nome,telefone,status,status_geral,corretor,origem,empreendimento,created_at,arquivado,ultimo_contato_data');
+  var grupos={};
+  todos.forEach(function(l){ var k=telChave(l.telefone); if(!k) return; (grupos[k.fim]=grupos[k.fim]||[]).push(l); });
+  var casos=[];
+  Object.keys(grupos).forEach(function(fim){
+    var g=grupos[fim]; if(g.length<2) return;
+    // separa por DDD compatível
+    var usados={};
+    g.forEach(function(a,i){ if(usados[i]) return; var c=[a]; usados[i]=1; g.forEach(function(b,j){ if(!usados[j] && telMesmo(a.telefone,b.telefone)){ c.push(b); usados[j]=1; } }); if(c.length>1) casos.push(c); });
+  });
+  casos=casos.filter(function(c){ return _repIgnorados.indexOf(c.map(function(l){return l.id;}).sort().join('-'))===-1; });
+  var cnt=document.getElementById('repetidos-count'); if(cnt) cnt.textContent=casos.length+' caso(s)';
+  if(!casos.length){ box.innerHTML='<div style="color:var(--muted);font-size:13px;padding:10px 0">Nenhum cadastro repetido. ✅</div>'; return; }
+  box.innerHTML=casos.map(function(c,ci){
+    c.sort(function(a,b){ return new Date(b.created_at)-new Date(a.created_at); });
+    var chave=c.map(function(l){return l.id;}).sort().join('-');
+    return '<div class="card" style="margin-bottom:10px" data-caso="'+chave+'">'
+      +'<div style="overflow-x:auto"><table style="width:100%;min-width:560px"><thead><tr><th>Fica</th><th>Nome</th><th>Telefone</th><th>Etiqueta</th><th>Corretor</th><th>Origem</th><th>Entrou</th></tr></thead><tbody>'
+      +c.map(function(l,i){ return '<tr><td><input type="radio" name="rep-'+ci+'" value="'+l.id+'"'+(i===0?' checked':'')+'></td><td><a href="#" onclick="event.preventDefault();openDetail('+l.id+',\'hist\')">'+mxEsc(l.nome)+'</a>'+(l.arquivado?' <span class="pill">arquivado</span>':'')+'</td><td style="font-size:12px">'+mxEsc(l.telefone)+'</td><td><span class="pill '+getPillClass(l.status)+'">'+mxEsc(l.status||'—')+'</span></td><td style="font-size:12px">'+mxEsc(l.corretor||'—')+'</td><td style="font-size:12px">'+mxEsc(l.origem||'—')+'</td><td style="font-size:12px">'+mxFmtData(l.created_at)+'</td></tr>'; }).join('')
+      +'</tbody></table></div><div style="display:flex;gap:7px;justify-content:flex-end;margin-top:8px">'
+      +'<button class="btn btn-sm" onclick="ignorarRepetido(\''+chave+'\')">Não é a mesma pessoa</button>'
+      +'<button class="btn btn-primary btn-sm" onclick="juntarRepetido(\''+chave+'\','+ci+')"><i class="ti ti-arrows-join"></i>Juntar</button></div></div>';
+  }).join('');
+}
+function ignorarRepetido(chave){ _repIgnorados.push(chave); try{ localStorage.setItem('crm_rep_ignorados',JSON.stringify(_repIgnorados)); }catch(e){} renderRepetidos(); }
+async function juntarRepetido(chave, ci){
+  var ids=chave.split('-');
+  var r=document.querySelector('input[name="rep-'+ci+'"]:checked'); if(!r) return;
+  var manterId=r.value;
+  if(!confirm('Juntar '+ids.length+' cadastros em um só? Os históricos são unidos e os outros cadastros são apagados.')) return;
+  var q=await sb.from('leads').select('*').in('id',ids);
+  if(q.error||!q.data){ toast('Erro ao ler os cadastros'); return; }
+  var rows=q.data; var keep=rows.find(function(x){return String(x.id)===String(manterId);}); var outros=rows.filter(function(x){return x!==keep;});
+  outros.sort(function(a,b){ return new Date(b.created_at)-new Date(a.created_at); });
+  function arr(v){ if(Array.isArray(v)) return v; try{ return JSON.parse(v||'[]')||[]; }catch(e){ return []; } }
+  var hist=arr(keep.historico).map(function(h,i){return {h:h,i:i};});
+  outros.forEach(function(o){ arr(o.historico).forEach(function(h,i){ hist.push({h:h,i:1000+i}); }); });
+  var vistos={}; hist=hist.filter(function(o){ var k=(o.h.texto||'')+'|'+(o.h.data||''); if(vistos[k]) return false; vistos[k]=1; return true; });
+  hist.sort(function(a,b){ var ta=histParse(a.h.data)||0, tb=histParse(b.h.data)||0; return ta-tb || a.i-b.i; });
+  hist=hist.map(function(o){return o.h;});
+  var item={tipo:'ok',cod:'JUNT',texto:'JUNT — Cadastro juntado com: '+outros.map(function(o){return (o.nome||'')+' ('+(o.status||'—')+', '+mxFmtData(o.created_at)+')';}).join('; '),data:nowStr(),autor:currentUser.nome};
+  hist.push(item);
+  var props=arr(keep.propostas); outros.forEach(function(o){ props=props.concat(arr(o.propostas)); });
+  var patch={historico:JSON.stringify(hist),propostas:JSON.stringify(props),ultimo_contato_tipo:item.tipo,ultimo_contato_data:item.data,ultimo_contato_cod:item.cod,telefone:telNormalizar(keep.telefone),arquivado:false};
+  var soNumero=function(n){ return !n || /^[\d\s+()-]+$/.test(n) || /^sem nome$/i.test(n.trim()); };
+  ['interesse','empreendimento','valor','origem','canal','corretor','data_venda','motivo_perda','motivo_perda_obs'].forEach(function(c){
+    if(!keep[c]){ var o=outros.find(function(x){return x[c];}); if(o) patch[c]=o[c]; }
+  });
+  if(soNumero(keep.nome)){ var on=outros.find(function(x){return !soNumero(x.nome);}); if(on) patch.nome=on.nome; }
+  var obs=[keep.observacoes].concat(outros.map(function(o){return o.observacoes;})).filter(function(x){return x&&x.trim();});
+  obs=obs.filter(function(x,i){return obs.indexOf(x)===i;}); if(obs.length) patch.observacoes=obs.join('\n');
+  var dc=[keep.data_contato].concat(outros.map(function(o){return o.data_contato;})).filter(Boolean).sort(); if(dc.length) patch.data_contato=dc[0];
+  var u=await sb.from('leads').update(patch).eq('id',keep.id);
+  if(u.error){ toast('Erro: '+u.error.message); return; }
+  var outIds=outros.map(function(o){return o.id;});
+  await sb.from('controle_vendas').update({lead_id:keep.id}).in('lead_id',outIds);
+  await sb.from('agendamentos').update({lead_id:keep.id}).in('lead_id',outIds);
+  var d=await sb.from('leads').delete().in('id',outIds);
+  if(d.error){ toast('Erro ao apagar os outros: '+d.error.message); return; }
+  historicosCache=null;
+  toast('✅ Cadastros juntados');
+  await loadLeads(); renderRepetidos();
+}
+
+// ---------- integração com telas existentes ----------
+var _mxShowPanel=showPanel;
+showPanel=function(id,el){
+  var r=_mxShowPanel.apply(this,arguments);
+  var t=document.getElementById('page-title');
+  if(id==='hoje'){ if(t) t.textContent='Quem chamar hoje'; renderHoje(); }
+  if(id==='repetidos'){ if(t) t.textContent='Cadastros repetidos'; renderRepetidos(); }
+  if(id==='relatorios'){ renderRelExtra(); }
+  return r;
+};
+var _mxAtualizarLeadLocal=atualizarLeadLocal;
+atualizarLeadLocal=function(id,patch){
+  _mxAtualizarLeadLocal(id,patch);
+  var p=document.getElementById('panel-hoje'); if(p && p.classList.contains('active')) renderHoje();
+};
+var _mxLoadAll=loadAll;
+loadAll=async function(){
+  await Promise.all([_mxLoadAll(), loadAnuncios()]);
+  renderHoje();
+  if(!mxIsAdmin()){ var n=document.getElementById('nav-repetidos'); if(n) n.style.display='none'; }
+};
+var _mxInitApp=initApp;
+initApp=async function(){
+  await _mxInitApp();
+  try{ setTimeout(proximaVisitaPendente,800); }catch(e){ console.error(e); }
+};
+// Contratos: a Proposta de Compra fica ligada a um lead.
+var contratoLead={proposta:null, venda:null};
+preencherDoLead=async function(tipo){
+  var l=await escolherLead('Preencher com qual lead?'); if(!l) return;
+  contratoLead[tipo]=l;
+  if(tipo==='proposta'){
+    if(l.nome) document.getElementById('pp-nome').value=l.nome;
+    if(l.telefone) document.getElementById('pp-tel').value=l.telefone;
+    if(l.empreendimento) document.getElementById('pp-empr').value=l.empreendimento;
+    if(l.valor) document.getElementById('pp-valor').value=l.valor;
+    if(l.corretor) document.getElementById('pp-corretor').value=l.corretor;
+    document.getElementById('pp-data').value=ymdLocal(new Date());
+    var validade=new Date(); validade.setDate(validade.getDate()+15);
+    document.getElementById('pp-validade').value=ymdLocal(validade);
+  } else {
+    if(l.nome) document.getElementById('cv-nome').value=l.nome;
+    if(l.telefone) document.getElementById('cv-tel').value=l.telefone;
+    if(l.empreendimento) document.getElementById('cv-empr').value=l.empreendimento;
+    document.getElementById('cv-data').value=ymdLocal(new Date());
+  }
+  try{ atualizarPrevia(tipo); }catch(e){}
+  toast('✅ Dados do lead preenchidos!');
+};
+var _mxExportarPDF=exportarPDF;
+exportarPDF=async function(tipo){
+  if(tipo==='proposta'){
+    var l=contratoLead.proposta;
+    if(!l){ l=await escolherLead('A proposta é de qual lead?'); if(!l){ toast('Escolha o lead da proposta'); return; } contratoLead.proposta=l; }
+    var valor=(document.getElementById('pp-valor').value||'').trim()||'—';
+    var empr=(document.getElementById('pp-empr').value||'').trim();
+    var prop={valor:valor,validade:document.getElementById('pp-validade').value||'',resultado:'Pendente',obs:'Proposta de Compra gerada em Contratos'+(empr?' — '+empr:''),data:nowStr(),autor:currentUser.nome,imovel:empr};
+    var rp=await sb.rpc('propostas_append',{p_id:l.id,p_item:prop});
+    if(rp.error){ toast('Erro ao registrar a proposta: '+rp.error.message); }
+    else {
+      var item={tipo:'pro',cod:'PROP',texto:'Proposta de Compra gerada: '+valor+(empr?' — '+empr:''),data:nowStr(),autor:currentUser.nome};
+      await sb.rpc('historico_append',{p_id:l.id,p_item:item,p_tipo:item.tipo,p_data:item.data});
+      var patch={ultimo_contato_tipo:item.tipo,ultimo_contato_data:item.data,ultimo_contato_cod:item.cod};
+      var st=(l.status||'').toUpperCase();
+      if(st!=='FECHADO' && st!=='EM NEGOCIAÇÃO'){ patch.status='EM NEGOCIAÇÃO'; mxSG(patch); patch.cadencia_inicio=null; patch.cadencia_etapa=0; }
+      await sb.from('leads').update(patch).eq('id',l.id);
+      var pa=[]; try{ pa=JSON.parse(l.propostas||'[]'); }catch(e){} l.propostas=JSON.stringify(pa.concat([prop]));
+      historicosCache=null; atualizarLeadLocal(l.id,patch);
+      toast('📄 Proposta registrada no lead'+(patch.status?' · etapa → Em negociação':''));
+    }
+  }
+  _mxExportarPDF(tipo);
+};
+var _mxLimparContrato=(typeof limparContrato==='function')?limparContrato:null;
+if(_mxLimparContrato){ limparContrato=function(tipo){ contratoLead[tipo]=null; return _mxLimparContrato.apply(this,arguments); }; }
+// Fila: só entra quem chegou em Disparos de fechamento (depois do D5).
+motivoParaTelemarketing=function(statusNovo, statusAntigo, sgNovo, sgAntigo){
+  if(statusNovo==='DISPAROS DE FECHAMENTO' && statusAntigo!=='DISPAROS DE FECHAMENTO') return 'Disparos de fechamento';
+  return null;
+};
+autoEnviarTelemarketing=async function(nome, telefone, interesse, atendente, motivo){
+  if(!telefone) return;
+  try{
+    var k=telChave(telefone);
+    var ja=k?await sb.from('telemarketing').select('id,telefone').ilike('telefone','%'+k.fim):{data:[]};
+    if((ja.data||[]).some(function(t){return telMesmo(t.telefone,telefone);})) return;
+    var ins=await sb.from('telemarketing').insert([{nome:nome,telefone:telNormalizar(telefone),interesse:interesse||'',status:'Aguardando',atendente:atendente||(currentUser?currentUser.nome:''),observacoes:'Adicionado automaticamente via '+motivo+' do CRM'}]);
+    if(ins.error){ console.error(ins.error); return; }
+    toast('📞 Lead adicionado à fila de Disparos de fechamento ('+motivo+')');
+    if(typeof loadTele==='function') await loadTele();
+  }catch(e){ console.error(e); }
+};
 
 </script>
 </body>
