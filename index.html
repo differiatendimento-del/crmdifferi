@@ -71,6 +71,9 @@ body{font-family:"DM Sans",sans-serif;font-size:14px;color:var(--text);backgroun
 @keyframes acompPulse{0%,100%{box-shadow:0 0 0 0 rgba(192,57,43,.45)}50%{box-shadow:0 0 0 5px rgba(192,57,43,0)}}
 .suporte-flag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#7a4b00;background:#ffe08a;border:1px solid #f0b400;border-radius:99px;padding:2px 8px;white-space:nowrap}
 .suporte-dash{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fff6db;color:#7a4b00;border:1px solid #f5d77a;border-left:5px solid #f0a500;border-radius:var(--radius-lg);padding:12px 16px;margin-bottom:14px;cursor:pointer}
+.atu-flag{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#fff;background:#2563eb;border-radius:99px;padding:3px 8px;white-space:nowrap}
+.atu-dash{display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#eaf1ff;color:#1e40af;border:1px solid #bfd3fb;border-left:5px solid #2563eb;border-radius:var(--radius-lg);padding:12px 16px;margin-bottom:14px;cursor:pointer;transition:transform .12s,box-shadow .12s}
+.atu-dash:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(37,99,235,.18)}
 .acomp-dash{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#fdecea;color:#a93226;border:1px solid #f5b7b1;border-left:5px solid #c0392b;border-radius:var(--radius-lg);padding:12px 16px;margin-bottom:14px;cursor:pointer;transition:transform .12s,box-shadow .12s}
 .acomp-dash:hover{transform:translateY(-2px);box-shadow:0 4px 14px rgba(192,57,43,.18)}
 .acomp-dash-num{font-size:22px;font-weight:800;background:#c0392b;color:#fff;border-radius:10px;min-width:40px;text-align:center;padding:2px 10px}
@@ -329,6 +332,10 @@ textarea.fc{resize:vertical;min-height:60px}
         <div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">🆘</span><div><div style="font-size:14px;font-weight:700">Pedidos de suporte</div><div style="font-size:12px;opacity:.85">Corretores pedindo ajuda com um lead</div></div></div>
         <div style="display:flex;align-items:center;gap:10px"><span class="acomp-dash-num" style="background:#f0a500" id="m-suporte">0</span><span style="font-size:12px;font-weight:600">Ver leads <i class="ti ti-arrow-right"></i></span></div>
       </div>
+      <div class="atu-dash" id="atu-dash" onclick="irParaLeads({ac:'ATU'})" title="Ver os leads com pedido de atualização em aberto">
+        <div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">🔄</span><div><div style="font-size:14px;font-weight:700">Pedidos de atualização</div><div style="font-size:12px;opacity:.85" id="atu-dash-sub">Leads em que a gestão pediu atualização ao corretor</div></div></div>
+        <div style="display:flex;align-items:center;gap:10px"><span class="acomp-dash-num" style="background:#2563eb" id="m-atu">0</span><span style="font-size:12px;font-weight:600">Ver leads <i class="ti ti-arrow-right"></i></span></div>
+      </div>
       <div class="acomp-dash" onclick="irParaLeads({ac:'SIM'})" title="Ver os clientes marcados para acompanhamento">
         <div style="display:flex;align-items:center;gap:10px"><span style="font-size:22px">🚩</span><div><div style="font-size:14px;font-weight:700">Acompanhamento</div><div style="font-size:12px;opacity:.85">Clientes marcados pelos gestores para mais atenção</div></div></div>
         <div style="display:flex;align-items:center;gap:10px"><span class="acomp-dash-num" id="m-acomp">—</span><span style="font-size:12px;font-weight:600">Ver clientes <i class="ti ti-arrow-right"></i></span></div>
@@ -361,7 +368,7 @@ textarea.fc{resize:vertical;min-height:60px}
         <select class="filter-sel" id="fil-cr" onchange="filterLeads()"><option value="">Todos os corretores</option><option>Sandryne</option><option>Diogo</option><option>Fernanda</option><option>Renata</option></select>
         <select class="filter-sel" id="fil-or" onchange="filterLeads()"><option value="">Todas as origens</option><option>ANUNCIO</option><option>DISPARO</option><option>INTERNET</option><option>pessoalmente</option><option>LOJA</option><option>INDICAÇÃO</option><option>WASELLER</option></select>
         <select class="filter-sel" id="fil-an" onchange="filterLeads()"><option value="">Todos os anúncios</option></select>
-        <select class="filter-sel" id="fil-ac" onchange="filterLeads()" title="Clientes marcados pelos gestores para mais atenção"><option value="">Acompanhamento: todos</option><option value="SIM">🚩 Em acompanhamento</option><option value="NAO">Sem acompanhamento</option><option value="SUP">🆘 Pediram suporte</option></select>
+        <select class="filter-sel" id="fil-ac" onchange="filterLeads()" title="Clientes marcados pelos gestores para mais atenção"><option value="">Acompanhamento: todos</option><option value="SIM">🚩 Em acompanhamento</option><option value="NAO">Sem acompanhamento</option><option value="SUP">🆘 Pediram suporte</option><option value="ATU">🔄 Pedido de atualização</option></select>
         
         <span id="fil-dt-range" style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)"><select class="filter-sel" id="fil-dt-modo" title="Filtrar por um dia ou por um período" onchange="trocarModoData()"><option value="dia">Data</option><option value="periodo">Período</option></select><input type="date" class="filter-sel" id="fil-dt-dia" title="Filtrar pela data de entrada" onchange="filterLeads()"><span id="fil-dt-per" style="display:none;align-items:center;gap:6px"><input type="date" class="filter-sel" id="fil-dt-ini" title="Data inicial do período" onchange="filterLeads()"> até <input type="date" class="filter-sel" id="fil-dt-fim" title="Data final do período" onchange="filterLeads()"></span> <a href="#" onclick="limparFiltroData();return false" style="color:var(--accent);text-decoration:none">limpar</a></span>
         <div class="chip" id="chip-sr" onclick="toggleSR(this)">⏰ +3 dias</div>
@@ -370,7 +377,7 @@ textarea.fc{resize:vertical;min-height:60px}
       </div>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th style="width:5px;padding:10px 0 10px 8px"></th><th>Nome</th><th>Telefone</th><th>Perfil</th><th>Anúncio</th><th>Faixa</th><th>Etiqueta</th><th>Status Geral</th><th title="Clientes marcados pelos gestores para mais atenção">Acompanhamento</th><th style="min-width:200px">Último contato</th><th>Data entrada</th><th>Corretor</th><th>Ação</th></tr></thead>
+          <thead><tr><th style="width:5px;padding:10px 0 10px 8px"></th><th>Data entrada</th><th>Nome</th><th>Telefone</th><th>Perfil</th><th>Anúncio</th><th>Faixa</th><th>Etiqueta</th><th>Status Geral</th><th title="Clientes marcados pelos gestores para mais atenção">Acompanhamento</th><th style="min-width:200px">Último contato</th><th>Corretor</th><th>Ação</th></tr></thead>
           <tbody id="leads-body"><tr><td colspan="13" style="text-align:center;padding:30px;color:var(--muted)">Carregando...</td></tr></tbody>
         </table>
       </div>
@@ -2721,7 +2728,7 @@ async function loadLeads(){
     // usa ultimo_contato_tipo/data pra manter o "+3 dias sem contato" funcionando.
     // O histórico completo de cada lead é buscado à parte quando ele é aberto (garantirHistoricoCompleto).
     // Leads "adormecidos" (arquivado=true) também ficam de fora — veja panel-arquivados.
-    var COLUNAS_LEADS = 'id,nome,telefone,interesse,empreendimento,valor,status,status_geral,origem,canal,observacoes,data_contato,data_venda,corretor,criado_por,propostas,empreendimentos_enviados,created_at,ultimo_contato_tipo,ultimo_contato_data,ultimo_contato_cod,fechamento,etapa_desde,proximo_contato,arquivado,cadencia_inicio,cadencia_etapa,acompanhamento,acompanhamento_por,acompanhamento_em,suporte,suporte_por,suporte_em,suporte_msg,motivo_perda,motivo_perda_obs';
+    var COLUNAS_LEADS = 'id,nome,telefone,interesse,empreendimento,valor,status,status_geral,origem,canal,observacoes,data_contato,data_venda,corretor,criado_por,propostas,empreendimentos_enviados,created_at,ultimo_contato_tipo,ultimo_contato_data,ultimo_contato_cod,fechamento,etapa_desde,proximo_contato,arquivado,cadencia_inicio,cadencia_etapa,acompanhamento,acompanhamento_por,acompanhamento_em,suporte,suporte_por,suporte_em,suporte_msg,motivo_perda,motivo_perda_obs,atualizacao,atualizacao_por,atualizacao_em,atualizacao_msg';
     var todos = await fetchAllRows('leads', 'created_at', false, COLUNAS_LEADS, function(q){
       return q.or('arquivado.eq.false,arquivado.is.null');
     });
@@ -2966,6 +2973,7 @@ function filterLeads(){
     if(ac==='SIM'&&!l.acompanhamento)return false;
     if(ac==='NAO'&&l.acompanhamento)return false;
     if(ac==='SUP'&&!l.suporte)return false;
+    if(ac==='ATU'&&!l.atualizacao)return false;
     if(fdt||fDia||fMes||fAno){
       var k=leadEntradaKey(l);if(!k)return false;
       if(fdt&&(k<fdt[0]||k>fdt[1]))return false;
@@ -3043,6 +3051,7 @@ function renderTable(){
     var dEntry=l.data_contato?new Date(l.data_contato).toLocaleDateString('pt-BR'):(l.created_at?new Date(l.created_at).toLocaleDateString('pt-BR'):'—');
     return '<tr class="'+blink+'" onclick="openDetail('+JSON.stringify(l.id)+')">'
       +'<td style="padding:0;width:5px"><div style="width:4px;height:100%;min-height:42px;background:'+cor+';border-radius:2px;margin:0 auto"></div></td>'
+      +'<td style="font-size:12px;color:var(--muted);white-space:nowrap">'+dEntry+'</td>'
       +'<td><div style="display:flex;align-items:center;gap:7px"><div class="avatar av-xs" style="flex-shrink:0">'+ini(l.nome)+'</div><strong>'+(l.nome||'—')+'</strong></div></td>'
       +'<td style="font-size:12px;color:var(--muted)">'+(l.telefone||'—')+'</td>'
       +'<td style="font-size:12px">'+(l.interesse||'—')+'</td>'
@@ -3052,7 +3061,6 @@ function renderTable(){
       +'<td><span class="pill '+getSGClass(l.status_geral)+'">'+(l.status_geral||'—')+'</span></td>'
       +'<td>'+acompHtml(l)+'</td>'
       +'<td style="min-width:200px;padding-top:7px;padding-bottom:7px">'+lcHtml(l)+'</td>'
-      +'<td style="font-size:12px;color:var(--muted);white-space:nowrap">'+dEntry+'</td>'
       +'<td><div style="display:flex;align-items:center;gap:5px"><div class="avatar av-xs" style="flex-shrink:0">'+ini(l.corretor)+'</div><span style="font-size:12px">'+(l.corretor||'—')+'</span></div></td>'
       +'<td onclick="event.stopPropagation()" style="white-space:nowrap">'
       +'<button class="btn btn-wa btn-xs" onclick="openWA('+qa(l.telefone)+','+qa(l.nome)+','+qa(l.empreendimento)+')"><i class="ti ti-brand-whatsapp"></i></button>'
@@ -3198,9 +3206,9 @@ function renderTab(l,tab){
       +'<textarea class="fc" id="hist-txt" rows="2" placeholder="Descreva o contato realizado..."></textarea>'
       +'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px">'
       +'<span style="font-size:11px;color:var(--muted)" id="hist-cod-selected">Nenhum código selecionado</span>'
-      +'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+acompBtnHtml(l)+suporteBtnHtml(l)
+      +'<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'+acompBtnHtml(l)+atuBtnHtml(l)+suporteBtnHtml(l)
       +'<button class="btn btn-primary btn-sm" onclick="addHist('+JSON.stringify(l.id)+')"><i class="ti ti-check"></i>Registrar</button></div>'
-      +'</div>'+acompInfoHtml(l)+suporteInfoHtml(l)+'</div>';
+      +'</div>'+acompInfoHtml(l)+atuInfoHtml(l)+suporteInfoHtml(l)+'</div>';
   }
 
   else if(tab==='checklist'){
@@ -3325,7 +3333,8 @@ function cadRecalcDeHist(h){
 // ═══ ACOMPANHAMENTO — gestores marcam clientes que merecem mais atenção ═══
 function acompHtml(l){
   var sup=(l&&l.suporte)?'<span class="suporte-flag" title="'+escHtml('Suporte pedido'+(l.suporte_por?' por '+l.suporte_por:'')+(l.suporte_msg?': '+l.suporte_msg:''))+'">🆘 SUPORTE</span>':'';
-  if(!l||!l.acompanhamento) return sup||'<span style="color:var(--muted);font-size:12px">—</span>';
+  if(l&&l.atualizacao) sup+='<span class="atu-flag" title="'+escHtml('Atualização pedida'+(l.atualizacao_por?' por '+l.atualizacao_por:'')+(l.atualizacao_msg?': '+l.atualizacao_msg:''))+'">🔄 ATUALIZAR</span>';
+  if(!l||!l.acompanhamento) return sup?'<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">'+sup+'</div>':'<span style="color:var(--muted);font-size:12px">—</span>';
   return '<div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">'+acompFlag(l)+sup+'</div>';
 }
 function acompFlag(l){
@@ -3362,6 +3371,45 @@ async function toggleAcompanhamento(id){
   toast(on?'🚩 Cliente marcado para acompanhamento':'Acompanhamento removido');
   if(String(currentLeadId)===String(id)) renderTabMantendoTexto(l);
 }
+
+// ═══ PEDIDO DE ATUALIZAÇÃO — gestor pede ao corretor que atualize o lead ═══
+// Fica aberto até o corretor registrar um atendimento no lead (ou o gestor cancelar).
+function atuBtnHtml(l){
+  if(!isAdminDoc()) return '';
+  if(l.atualizacao) return '<button class="btn btn-sm" title="Cancelar o pedido de atualização" onclick="cancelarAtualizacao('+JSON.stringify(l.id)+')"><i class="ti ti-refresh-off"></i>Cancelar pedido</button>';
+  return '<button class="btn btn-sm" title="Pedir ao corretor que atualize este lead" onclick="pedirAtualizacao('+JSON.stringify(l.id)+')" style="background:#2563eb;color:#fff;border-color:#2563eb"><i class="ti ti-refresh"></i>PEDIR ATUALIZAÇÃO</button>';
+}
+function atuInfoHtml(l){
+  if(!l.atualizacao) return '';
+  var quando=l.atualizacao_em?new Date(l.atualizacao_em).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+  return '<div style="margin-top:8px;font-size:12px;color:#1e40af;background:#eaf1ff;border:1px solid #bfd3fb;border-left:4px solid #2563eb;border-radius:var(--radius);padding:6px 10px">🔄 <strong>ATUALIZAÇÃO PEDIDA</strong>'+(l.atualizacao_por?' por <strong>'+escHtml(l.atualizacao_por)+'</strong>':'')+(quando?' em '+quando:'')
+    +(l.atualizacao_msg?'<div style="margin-top:3px;font-style:italic">"'+escHtml(l.atualizacao_msg)+'"</div>':'')
+    +'<div style="margin-top:3px;opacity:.8">O pedido some quando o corretor registrar um atendimento.</div></div>';
+}
+async function pedirAtualizacao(id){
+  if(!isAdminDoc()){toast('Apenas gestores podem pedir atualização');return;}
+  var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
+  var msg=prompt('Pedir ATUALIZAÇÃO de '+(l.nome||'este lead')+' para '+(l.corretor||'o corretor')+'.\n\nO que você quer saber? (opcional)','');
+  if(msg===null) return;
+  var patch={atualizacao:true,atualizacao_por:currentUser?currentUser.nome:null,atualizacao_em:new Date().toISOString(),atualizacao_msg:(msg||'').trim()||null};
+  var r=await sb.from('leads').update(patch).eq('id',id);
+  if(r.error){toast('Erro: '+r.error.message);return;}
+  atualizarLeadLocal(id,patch);
+  toast('🔄 Pedido de atualização enviado para '+(l.corretor||'o corretor'));
+  if(String(currentLeadId)===String(id)) renderTabMantendoTexto(l);
+}
+async function cancelarAtualizacao(id){
+  var l=leads.find(function(x){return String(x.id)===String(id);});if(!l)return;
+  if(!confirm('Cancelar o pedido de atualização deste lead?'))return;
+  if(await fecharAtualizacao(id)){ toast('Pedido de atualização cancelado'); if(String(currentLeadId)===String(id)) renderTabMantendoTexto(l); }
+}
+async function fecharAtualizacao(id){
+  var patch={atualizacao:false,atualizacao_por:null,atualizacao_em:null,atualizacao_msg:null};
+  var r=await sb.from('leads').update(patch).eq('id',id);
+  if(r.error){toast('Erro: '+r.error.message);return false;}
+  atualizarLeadLocal(id,patch); return true;
+}
+function atuAbrirLead(id){ closeModal('resumo'); openDetail(id,'hist'); }
 
 // ═══ SUPORTE — corretor pede ajuda da gestão (Fernanda e Diogo) com um lead ═══
 var SUPORTE_GESTAO=['fernanda','diogo'];
@@ -3507,6 +3555,7 @@ async function addHist(id){
     patchHist.proximo_contato=null; await sb.from('leads').update({proximo_contato:null}).eq('id',id);
   }
   atualizarLeadLocal(id, patchHist);
+  if(l.atualizacao && !isAdminDoc()){ if(await fecharAtualizacao(id)) toast('✅ Atendimento registrado — pedido de atualização respondido'); }
   // Códigos "Enviado D1..D5" do histórico alimentam a Cadência automaticamente.
   if(novoItem.cod==='TT' && l.cadencia_inicio){
     if(await cadSalvar(id,{cadencia_inicio:null,cadencia_etapa:0})){
@@ -3703,6 +3752,10 @@ function renderDash(){
   var nSup=leads.filter(function(l){return !!l.suporte;}).length;
   var elSd=document.getElementById('suporte-dash'); if(elSd) elSd.style.display=(isGestaoSuporte()&&nSup)?'flex':'none';
   var elSn=document.getElementById('m-suporte'); if(elSn) elSn.textContent=nSup;
+  var nAtu=leads.filter(function(l){return !!l.atualizacao;}).length;
+  var elAd=document.getElementById('atu-dash'); if(elAd) elAd.style.display=(isAdminDoc()||nAtu)?'flex':'none';
+  var elAn=document.getElementById('m-atu'); if(elAn) elAn.textContent=nAtu;
+  var elAs=document.getElementById('atu-dash-sub'); if(elAs) elAs.textContent=isAdminDoc()?'Leads em que a gestão pediu atualização ao corretor':'A gestão pediu atualização destes leads: registre o atendimento';
   document.getElementById('badge-leads').textContent=total;
 
   var sc={};leads.forEach(function(l){var s=(l.status||'EM QUALIFICAÇÃO').toUpperCase();sc[s]=(sc[s]||0)+1;});
@@ -6321,6 +6374,21 @@ function mostrarResumoAbertura(){
   body.innerHTML=
     bloco('Vendas',ult,'Vendemos hoje! 🎉','sem vender','Nenhuma venda registrada',ult?('Última: '+escHtml(ult.v.cliente||'—')+(ult.v.empr?' · '+escHtml(ult.v.empr):'')+' · '+f(ult.d)):'')
     +bloco('Novos leads',ul,'Entrou lead hoje ✅','sem novo lead','Nenhum lead encontrado',ul?('Último: '+escHtml(ul.l.nome||'—')+' · '+f(ul.d)):'');
+  var atuA=leads.filter(function(l){return !!l.atualizacao;});
+  if(atuA.length){
+    var souAdm=isAdminDoc();
+    var lista=atuA.slice().sort(function(a,b){return String(a.atualizacao_em||'').localeCompare(String(b.atualizacao_em||''));}).slice(0,8).map(function(l){
+      var q=l.atualizacao_em?new Date(l.atualizacao_em).toLocaleDateString('pt-BR'):'';
+      return '<div style="padding:6px 0;border-top:1px solid #d6e2fb;cursor:pointer" onclick="atuAbrirLead('+JSON.stringify(l.id)+')"><strong>'+escHtml(l.nome||'—')+'</strong>'+(souAdm?' · '+escHtml(l.corretor||'sem corretor'):'')+(q?' <span style="opacity:.7">· pedido em '+q+(l.atualizacao_por?' por '+escHtml(l.atualizacao_por):'')+'</span>':'')
+        +(l.atualizacao_msg?'<div style="font-style:italic;opacity:.85">"'+escHtml(l.atualizacao_msg)+'"</div>':'')+'</div>';
+    }).join('');
+    body.innerHTML='<div style="border:1px solid #bfd3fb;border-left:4px solid #2563eb;background:#eaf1ff;color:#1e40af;border-radius:var(--radius);padding:12px 14px;margin-bottom:10px">'
+      +'<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em">🔄 Pedidos de atualização</div>'
+      +'<div style="font-size:14px;margin:4px 0 6px"><strong>'+atuA.length+'</strong> '+(souAdm?'lead(s) aguardando atualização dos corretores.':'lead(s) em que a gestão pediu atualização. Abra e registre o atendimento.')+'</div>'
+      +'<div style="font-size:12px">'+lista+'</div>'
+      +(atuA.length>8?'<div style="font-size:12px;margin-top:4px;cursor:pointer;font-weight:600" onclick="closeModal(\'resumo\');irParaLeads({ac:\'ATU\'})">Ver todos →</div>':'')
+      +'</div>'+body.innerHTML;
+  }
   var supA=isGestaoSuporte()?leads.filter(function(l){return !!l.suporte;}):[];
   if(supA.length) body.innerHTML='<div style="border:1px solid #f5d77a;border-left:4px solid #f0a500;background:#fff6db;border-radius:var(--radius);padding:12px 14px;margin-bottom:10px;cursor:pointer" onclick="closeModal(\'resumo\');irParaLeads({ac:\'SUP\'})">'
     +'<div style="font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#7a4b00">🆘 Pedidos de suporte</div>'
