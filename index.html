@@ -93,6 +93,8 @@ body{font-family:"DM Sans",sans-serif;font-size:14px;color:var(--text);backgroun
 .chip{padding:5px 12px;border-radius:99px;border:1px solid var(--border);background:var(--card);font-size:12px;font-weight:500;cursor:pointer;color:var(--muted);transition:all .15s;user-select:none}
 .chip:hover{border-color:var(--accent);color:var(--accent)}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.disp-ag-filtros th{padding:6px 8px;text-transform:none;letter-spacing:0;font-weight:400;vertical-align:top}
+.disp-ag-filtros .filter-sel{width:100%;min-width:90px;box-sizing:border-box;padding:5px 8px}
 .tbl-wrap{overflow-x:auto;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--card);box-shadow:var(--shadow)}
 table{width:100%;border-collapse:collapse;min-width:960px}
 thead th{padding:10px 13px;text-align:left;font-size:11px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border);background:var(--surface);text-transform:uppercase;letter-spacing:.4px;white-space:nowrap}
@@ -581,12 +583,21 @@ textarea.fc{resize:vertical;min-height:60px}
       <!-- AGENDA DE DISPAROS -->
       <div id="disp-tab-agenda">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
-          <div style="font-size:13px;color:var(--muted)">Programação completa de disparos por data</div>
+          <div style="font-size:13px;color:var(--muted)">Programação completa de disparos por data <span id="dag-contagem" style="margin-left:4px"></span></div>
           <button class="btn btn-primary btn-sm" onclick="openModal('new-disparo')"><i class="ti ti-plus"></i>Novo disparo</button>
         </div>
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>Data</th><th>Tipo</th><th>Imóvel</th><th>Público / Lista</th><th>Status</th><th>Leads Aquecidos</th></tr></thead>
+            <thead><tr><th>Data</th><th>Tipo</th><th>Imóvel</th><th>Público / Lista</th><th>Status</th><th>Leads Aquecidos</th></tr>
+              <tr class="disp-ag-filtros">
+                <th><div style="display:flex;flex-direction:column;gap:4px"><label style="display:flex;align-items:center;gap:4px;font-size:11px">de <input type="date" class="filter-sel" id="dag-f-de" title="Data de" onchange="renderDisparosAgenda()"></label><label style="display:flex;align-items:center;gap:4px;font-size:11px">até <input type="date" class="filter-sel" id="dag-f-ate" title="Data até" onchange="renderDisparosAgenda()"></label></div></th>
+                <th><select class="filter-sel" id="dag-f-tipo" onchange="renderDisparosAgenda()"><option value="">Todos</option></select></th>
+                <th><select class="filter-sel" id="dag-f-imovel" onchange="renderDisparosAgenda()"><option value="">Todos</option></select></th>
+                <th><input class="filter-sel" id="dag-f-publico" placeholder="Buscar público..." oninput="renderDisparosAgenda()"></th>
+                <th><select class="filter-sel" id="dag-f-status" onchange="renderDisparosAgenda()"><option value="">Todos</option></select></th>
+                <th><div style="display:flex;gap:6px;align-items:center"><input class="filter-sel" id="dag-f-leads" placeholder="Buscar leads..." oninput="renderDisparosAgenda()" style="flex:1;min-width:0"><button class="btn btn-sm" title="Limpar filtros" onclick="limparFiltrosDispAgenda()"><i class="ti ti-filter-off"></i></button></div></th>
+              </tr>
+            </thead>
             <tbody id="disp-agenda-body"></tbody>
           </table>
         </div>
@@ -5779,15 +5790,74 @@ function switchDisparoTab(tab, el) {
   else renderCronograma();
 }
 
+// ── Filtros da Agenda de Disparos (por coluna, só no navegador) ──
+// Data em AAAA-MM-DD (aceita também DD/MM ou DD/MM/AAAA) para comparar com o período.
+function dagDataISO(v) {
+  v = String(v||'').trim();
+  var m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1]+'-'+m[2]+'-'+m[3];
+  m = v.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/);
+  if (m) {
+    var a = m[3] ? (m[3].length===2 ? '20'+m[3] : m[3]) : String(new Date().getFullYear());
+    return a+'-'+('0'+m[2]).slice(-2)+'-'+('0'+m[1]).slice(-2);
+  }
+  return '';
+}
+function dagNorm(v) { return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim(); }
+// Preenche o select com os valores que existem na agenda, mantendo a opção escolhida.
+function dagPreencherSelect(id, campo) {
+  var sel = document.getElementById(id);
+  if (!sel) return;
+  var atual = sel.value, vistos = {}, opts = [];
+  disparosAgenda.forEach(function(d) {
+    var v = String(d[campo]||'').trim();
+    if (v && !vistos[dagNorm(v)]) { vistos[dagNorm(v)] = 1; opts.push(v); }
+  });
+  opts.sort(function(a,b){ return a.localeCompare(b,'pt-BR'); });
+  sel.innerHTML = '<option value="">Todos</option>' + opts.map(function(v){ return '<option value="'+escHtml(v)+'">'+escHtml(v)+'</option>'; }).join('');
+  sel.value = (atual && vistos[dagNorm(atual)]) ? atual : '';
+}
+function limparFiltrosDispAgenda() {
+  ['dag-f-de','dag-f-ate','dag-f-tipo','dag-f-imovel','dag-f-publico','dag-f-status','dag-f-leads'].forEach(function(id){
+    var el = document.getElementById(id); if (el) el.value = '';
+  });
+  renderDisparosAgenda();
+}
+
 function renderDisparosAgenda() {
   var tbody = document.getElementById('disp-agenda-body');
   if (!tbody) return;
+  dagPreencherSelect('dag-f-tipo','tipo');
+  dagPreencherSelect('dag-f-imovel','imovel');
+  dagPreencherSelect('dag-f-status','status');
+  var cont = document.getElementById('dag-contagem');
   if (!disparosAgenda.length) {
+    if (cont) cont.textContent = '';
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--muted)">Nenhum disparo agendado. Clique em "Novo disparo" para adicionar.</td></tr>';
     return;
   }
+  var gv = function(id){ var el = document.getElementById(id); return el ? el.value : ''; };
+  var fDe = gv('dag-f-de'), fAte = gv('dag-f-ate'), fTipo = dagNorm(gv('dag-f-tipo')), fImovel = dagNorm(gv('dag-f-imovel')),
+      fStatus = dagNorm(gv('dag-f-status')), fPublico = dagNorm(gv('dag-f-publico')), fLeads = dagNorm(gv('dag-f-leads'));
+  var lista = disparosAgenda.filter(function(d) {
+    var iso = dagDataISO(d.data);
+    if (fDe && (!iso || iso < fDe)) return false;
+    if (fAte && (!iso || iso > fAte)) return false;
+    if (fTipo && dagNorm(d.tipo) !== fTipo) return false;
+    if (fImovel && dagNorm(d.imovel) !== fImovel) return false;
+    if (fStatus && dagNorm(d.status) !== fStatus) return false;
+    if (fPublico && dagNorm(d.publico).indexOf(fPublico) < 0) return false;
+    if (fLeads && dagNorm(d.leads).indexOf(fLeads) < 0) return false;
+    return true;
+  });
+  var filtrando = fDe || fAte || fTipo || fImovel || fStatus || fPublico || fLeads;
+  if (cont) cont.textContent = filtrando ? '· ' + lista.length + ' de ' + disparosAgenda.length + ' disparos' : '· ' + disparosAgenda.length + ' disparos';
+  if (!lista.length) {
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--muted)">Nenhum disparo com esses filtros.</td></tr>';
+    return;
+  }
   var statusColors = {'OK':'#27ae60','Agendado':'#f39c12','Cancelado':'#e74c3c'};
-  tbody.innerHTML = disparosAgenda.map(function(d, i) {
+  tbody.innerHTML = lista.map(function(d, i) {
     var cor = statusColors[d.status] || '#95a5a6';
     return '<tr><td style="font-weight:500">' + d.data + '</td>'
       + '<td style="font-size:12px">' + (d.tipo||'—') + '</td>'
